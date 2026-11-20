@@ -16,6 +16,7 @@ public sealed partial class PlayCardViewModel : ObservableObject
     private readonly SaveStatusCache _cache;
     private readonly RecompUpdater _updater;
     private readonly UiThread _ui;
+    private readonly AppearanceState _appearance;
 
     public PlayCardViewModel(
         GameLauncher launcher,
@@ -23,8 +24,10 @@ public sealed partial class PlayCardViewModel : ObservableObject
         SettingsSession settings,
         SaveStatusCache cache,
         RecompUpdater updater,
-        UiThread ui)
+        UiThread ui,
+        AppearanceState appearance)
     {
+        _appearance = appearance;
         _launcher = launcher;
         _watcher = watcher;
         _settings = settings;
@@ -40,6 +43,7 @@ public sealed partial class PlayCardViewModel : ObservableObject
         _launcher.PhaseChanged += _ => _ui.Post(Refresh);
         _watcher.RunningChanged += OnRunningChanged;
         _watcher.PcSaveHasNewProgress += () => _ui.Post(() => HasNewProgress = true);
+        _appearance.PropertyChanged += (_, _) => OnPropertyChanged(nameof(IsHaloOn));
         _updater.Changed += () => _ui.Post(() =>
         {
             Update = PresentUpdate();
@@ -50,6 +54,18 @@ public sealed partial class PlayCardViewModel : ObservableObject
     public string NewProgressMessage => GameMessages.PcSaveHasNewProgress;
 
     public string GameDir => _settings.Current.GameDir ?? "";
+
+    /// <summary>The breathing ring around Play: only while Play can be pressed and the sky moves.</summary>
+    public bool IsHaloOn => Card.IsEnabled && _appearance.IsMotionOn;
+
+    /// <summary>Play glows in the accent colour while it can be pressed.</summary>
+    public double GlowOpacity => Card.IsEnabled ? 0.55 : 0;
+
+    partial void OnCardChanged(PlayCardModel value)
+    {
+        OnPropertyChanged(nameof(IsHaloOn));
+        OnPropertyChanged(nameof(GlowOpacity));
+    }
 
     [ObservableProperty]
     public partial PlayCardModel Card { get; set; }

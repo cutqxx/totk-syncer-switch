@@ -40,11 +40,12 @@
                                  Symbol="Archive24"
                                  Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}" />
 
-            <ListView Margin="{StaticResource Space.TopM}"
-                      AutomationProperties.Name="PC save backups, newest first"
+            <Border Margin="{StaticResource Space.TopM}"
+                    Style="{StaticResource GlassPanel}"
+                    Visibility="{Binding HasRows, Converter={StaticResource BoolToVisibility}}">
+            <ListView AutomationProperties.Name="PC save backups, newest first"
                       ItemsSource="{Binding Rows}"
-                      ScrollViewer.VerticalScrollBarVisibility="Disabled"
-                      Visibility="{Binding HasRows, Converter={StaticResource BoolToVisibility}}">
+                      ScrollViewer.VerticalScrollBarVisibility="Disabled">
                 <ListView.View>
                     <GridView>
                         <GridViewColumn Width="150" Header="Date">
@@ -93,6 +94,7 @@
                     </GridView>
                 </ListView.View>
             </ListView>
+            </Border>
 
             <ui:TextBlock Margin="{StaticResource Space.TopM}"
                           Style="{StaticResource CaptionText}"

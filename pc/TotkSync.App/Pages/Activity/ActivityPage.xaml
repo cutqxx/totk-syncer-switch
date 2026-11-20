@@ -30,11 +30,12 @@
                                  Symbol="History24"
                                  Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}" />
 
-            <ListView Margin="{StaticResource Space.TopM}"
-                      AutomationProperties.Name="Requests from the Switch"
+            <Border Margin="{StaticResource Space.TopM}"
+                    Style="{StaticResource GlassPanel}"
+                    Visibility="{Binding IsEmpty, Converter={StaticResource InvertedBoolToVisibility}}">
+            <ListView AutomationProperties.Name="Requests from the Switch"
                       ItemsSource="{Binding Rows}"
-                      ScrollViewer.VerticalScrollBarVisibility="Disabled"
-                      Visibility="{Binding IsEmpty, Converter={StaticResource InvertedBoolToVisibility}}">
+                      ScrollViewer.VerticalScrollBarVisibility="Disabled">
                 <ListView.View>
                     <GridView>
                         <GridViewColumn Width="170" Header="Time">
@@ -76,6 +77,7 @@
                     </GridView>
                 </ListView.View>
             </ListView>
+            </Border>
         </StackPanel>
     </controls:PageFrame>
 </Page>

@@ -8,6 +8,10 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
   <ItemGroup>
+    <Resource Include="Resources\Fonts\Cinzel.ttf" />
+    <None Include="Resources\Fonts\OFL.txt" CopyToOutputDirectory="PreserveNewest" Link="Licenses\Cinzel-OFL.txt" />
+  </ItemGroup>
+  <ItemGroup>
     <PackageReference Include="WPF-UI" />
     <PackageReference Include="CommunityToolkit.Mvvm" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />

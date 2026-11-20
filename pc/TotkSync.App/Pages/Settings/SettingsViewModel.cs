@@ -1,6 +1,7 @@
 using System.Reflection;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using TotkSync.App.Appearance;
 using TotkSync.App.Services;
 using TotkSync.Core.Settings;
 using TotkSync.Core.Status;
@@ -39,10 +40,41 @@ public sealed partial class SettingsViewModel : ObservableObject
         PortError = "";
         PortChangedTitle = "";
         KeepBackupsError = "";
+        AppearanceError = "";
         Refresh();
         _settings.Changed += Refresh;
         _cache.Changed += Refresh;
+        _settings.AppearanceChanged += RefreshAppearance;
     }
+
+    public IReadOnlyList<SkyOption> SkyOptions => SkyChoice.Options;
+
+    public SkyOption SelectedSky
+    {
+        get => SkyOptions.First(option => option.Value == SkyChoice.Normalize(_settings.Current.Sky));
+        set
+        {
+            if (value is not null && value.Value != SkyChoice.Normalize(_settings.Current.Sky))
+            {
+                _ = CommitAppearanceAsync(value.Value, _settings.Current.AnimateBackground);
+            }
+        }
+    }
+
+    public bool AnimateBackground
+    {
+        get => _settings.Current.AnimateBackground;
+        set
+        {
+            if (value != _settings.Current.AnimateBackground)
+            {
+                _ = CommitAppearanceAsync(SkyChoice.Normalize(_settings.Current.Sky), value);
+            }
+        }
+    }
+
+    [ObservableProperty]
+    public partial string AppearanceError { get; set; }
 
     public string AboutTitle { get; } = $"TotK Save Sync {Version()}";
 
@@ -129,6 +161,18 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     [RelayCommand]
     private async Task OpenDataFolderAsync() => DataFolderError = await _shell.OpenAppDataFolderAsync(_paths) ?? "";
+
+    private async Task CommitAppearanceAsync(string sky, bool animateBackground)
+    {
+        AppearanceError = await _settings.SetAppearanceAsync(SkyChoice.ToStored(sky), animateBackground) ?? "";
+        RefreshAppearance();
+    }
+
+    private void RefreshAppearance()
+    {
+        OnPropertyChanged(nameof(SelectedSky));
+        OnPropertyChanged(nameof(AnimateBackground));
+    }
 
     private void Refresh()
     {

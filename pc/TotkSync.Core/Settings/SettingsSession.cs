@@ -31,6 +31,24 @@ public sealed class SettingsSession(SettingsStore store, LauncherSettings initia
             settings => settings with { KeepBackups = keepBackups });
     }
 
+    /// <summary>
+    /// Saves the look of the launcher. Raises <see cref="AppearanceChanged"/>, not <see cref="Changed"/>: nothing
+    /// that syncs saves depends on it, so the status, recovery and update checks are not redone.
+    /// </summary>
+    public async Task<string?> SetAppearanceAsync(string? sky, bool animateBackground)
+    {
+        var error = await ApplySerializedAsync(
+            () => null,
+            settings => settings with { Sky = sky, AnimateBackground = animateBackground });
+        if (error is null)
+        {
+            AppearanceChanged?.Invoke();
+        }
+        return error;
+    }
+
+    public event Action? AppearanceChanged;
+
     private async Task<string?> ApplyAsync(Func<string?> validate, Func<LauncherSettings, LauncherSettings> change)
     {
         var error = await ApplySerializedAsync(validate, change);

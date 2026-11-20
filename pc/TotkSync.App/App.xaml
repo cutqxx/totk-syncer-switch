@@ -10,6 +10,28 @@
                 <ResourceDictionary Source="Resources/Spacing.xaml" />
                 <ResourceDictionary Source="Resources/Styles.xaml" />
             </ResourceDictionary.MergedDictionaries>
+
+            <!--  Glass over the sky: WPF-UI's own brush keys, redefined here so they win over the theme.  -->
+            <SolidColorBrush x:Key="CardBackground" Color="#A60A1420" />
+            <SolidColorBrush x:Key="CardBackgroundPointerOver" Color="#B8121E2C" />
+            <SolidColorBrush x:Key="CardBackgroundPressed" Color="#9E0A1420" />
+            <SolidColorBrush x:Key="CardBackgroundFillColorDefaultBrush" Color="#A60A1420" />
+            <SolidColorBrush x:Key="CardBackgroundFillColorSecondaryBrush" Color="#C00E1826" />
+            <SolidColorBrush x:Key="CardBorderBrush" Color="#2EFFFFFF" />
+            <SolidColorBrush x:Key="NavigationViewContentBackground" Color="Transparent" />
+            <SolidColorBrush x:Key="NavigationViewContentGridBorderBrush" Color="Transparent" />
+            <SolidColorBrush x:Key="InfoBarInformationalSeverityBackgroundBrush" Color="#E6132436" />
+            <SolidColorBrush x:Key="InfoBarSuccessSeverityBackgroundBrush" Color="#E6123528" />
+            <SolidColorBrush x:Key="InfoBarWarningSeverityBackgroundBrush" Color="#E6382C12" />
+            <SolidColorBrush x:Key="InfoBarErrorSeverityBackgroundBrush" Color="#E63A181C" />
+
+            <Style x:Key="GlassPanel" TargetType="{x:Type Border}">
+                <Setter Property="Background" Value="{DynamicResource CardBackground}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="CornerRadius" Value="8" />
+                <Setter Property="Padding" Value="4" />
+            </Style>
         </ResourceDictionary>
     </Application.Resources>
 </Application>

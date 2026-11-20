@@ -5,6 +5,19 @@
                     xmlns:home="clr-namespace:TotkSync.App.Pages.Home">
 
     <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+
+    <!--  The launcher's own accent; App applies it to WPF-UI at start, the sky uses it for the shrine.  -->
+    <Color x:Key="TotkAccentColor">#5EE6C1</Color>
+    <SolidColorBrush x:Key="TotkAccentBrush" Color="{StaticResource TotkAccentColor}" />
+
+    <!--  Cinzel (SIL Open Font License, Resources/Fonts/OFL.txt): page titles and the game name only.  -->
+    <FontFamily x:Key="DisplayFont">pack://application:,,,/TotkSync;component/Resources/Fonts/#Cinzel</FontFamily>
+
+    <Style x:Key="DisplayText" TargetType="{x:Type TextBlock}">
+        <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
     <controls:InvertedBoolToVisibilityConverter x:Key="InvertedBoolToVisibility" />
     <home:SaveCardIconConverter x:Key="SaveCardIconToSymbol" />
 
@@ -31,7 +44,9 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel>
-                                <ui:TextBlock FontTypography="Title" Text="{TemplateBinding Title}" />
+                                <TextBlock FontSize="30"
+                                           Style="{StaticResource DisplayText}"
+                                           Text="{TemplateBinding Title}" />
                                 <ContentPresenter Margin="{StaticResource Space.TopL}" />
                             </StackPanel>
                         </Grid>

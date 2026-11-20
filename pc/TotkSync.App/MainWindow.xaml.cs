@@ -6,7 +6,6 @@ using TotkSync.App.Services;
 using TotkSync.Core.Sync;
 using Wpf.Ui;
 using Wpf.Ui.Animations;
-using Wpf.Ui.Appearance;
 using Wpf.Ui.Controls;
 
 namespace TotkSync.App;
@@ -23,12 +22,14 @@ public partial class MainWindow : FluentWindow
         Navigator navigator,
         LauncherShutdown shutdown,
         IContentDialogService dialogs,
-        ISnackbarService snackbar)
+        ISnackbarService snackbar,
+        AppearanceState appearance)
     {
         _shutdown = shutdown;
         _dialogs = dialogs;
         InitializeComponent();
-        SystemThemeWatcher.Watch(this);
+        Backdrop.DataContext = appearance;
+        StateChanged += (_, _) => appearance.SetWindowVisible(WindowState != WindowState.Minimized);
         dialogs.SetDialogHost(RootContentDialog);
         snackbar.SetSnackbarPresenter(SnackbarHost);
         Navigation.SetServiceProvider(services);

@@ -87,6 +87,29 @@
             </ui:CardControl>
             <controls:FieldError Message="{Binding KeepBackupsError}" />
 
+            <ui:TextBlock Margin="{StaticResource Space.TopXL}" FontTypography="BodyStrong" Text="Appearance" />
+
+            <ui:CardControl Margin="{StaticResource Space.TopS}" Icon="{ui:SymbolIcon WeatherSunny24}">
+                <ui:CardControl.Header>
+                    <controls:SettingHeader Title="Sky" Description="The sky behind the pages. Auto follows the time of day." />
+                </ui:CardControl.Header>
+                <ComboBox MinWidth="220"
+                          AutomationProperties.Name="Sky"
+                          DisplayMemberPath="Label"
+                          ItemsSource="{Binding SkyOptions}"
+                          SelectedItem="{Binding SelectedSky, Mode=TwoWay}" />
+            </ui:CardControl>
+
+            <ui:CardControl Margin="{StaticResource Space.TopS}" Icon="{ui:SymbolIcon Sparkle24}">
+                <ui:CardControl.Header>
+                    <controls:SettingHeader Title="Animate the background"
+                                            Description="Clouds, islands and light move. They hold still while TotK runs, while the window is minimized and when Windows animation effects are off." />
+                </ui:CardControl.Header>
+                <ui:ToggleSwitch AutomationProperties.Name="Animate the background"
+                                 IsChecked="{Binding AnimateBackground, Mode=TwoWay}" />
+            </ui:CardControl>
+            <controls:FieldError Message="{Binding AppearanceError}" />
+
             <ui:TextBlock Margin="{StaticResource Space.TopXL}" FontTypography="BodyStrong" Text="About" />
 
             <ui:CardControl Margin="{StaticResource Space.TopS}" Icon="{ui:SymbolIcon Info24}">
@@ -99,9 +122,6 @@
                            Icon="{ui:SymbolIcon FolderOpen24}" />
             </ui:CardControl>
             <controls:FieldError Message="{Binding DataFolderError}" />
-            <ui:TextBlock Margin="{StaticResource Space.TopS}"
-                          Style="{StaticResource CaptionText}"
-                          Text="Follows your Windows light or dark theme." />
         </StackPanel>
     </controls:PageFrame>
 </Page>

@@ -142,6 +142,7 @@ public static class Composition
         services.AddSingleton<ClipboardService>();
         services.AddSingleton<SaveFilePicker>();
         services.AddSingleton<Toast>();
+        services.AddSingleton<AppearanceState>();
         services.AddSingleton<FirewallHelpPresenter>();
         services.AddSingleton<IContentDialogService, ContentDialogService>();
         services.AddSingleton<ISnackbarService, SnackbarService>();

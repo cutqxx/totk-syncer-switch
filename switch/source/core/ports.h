@@ -29,6 +29,8 @@ typedef struct {
     void (*show_line)(void *ctx, const char *line);
     /* Shows title above the list and blocks until the user picks an account; returns its index, or -1 when cancelled. */
     int (*choose_account)(void *ctx, const char *title, const account_t *list, int count);
+    /* The same for any list of printable ASCII lines (the SD backups): returns the picked index, or -1 when cancelled. */
+    int (*choose_item)(void *ctx, const char *title, const char *const *items, int count);
     /* Shows prompt and blocks until A (true) or B (false) is pressed. */
     bool (*confirm)(void *ctx, const char *prompt);
 } ui_port_t;

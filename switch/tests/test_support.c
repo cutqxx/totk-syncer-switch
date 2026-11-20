@@ -102,6 +102,18 @@ static int fake_choose_account(void *ctx, const char *title, const account_t *li
     return world->choose_result;
 }
 
+static int fake_choose_item(void *ctx, const char *title, const char *const *items, int count)
+{
+    fake_world_t *world = ctx;
+    snprintf(world->choose_item_title, sizeof world->choose_item_title, "%s", title);
+    world->choose_item_calls++;
+    world->choose_item_offered = count;
+    for (int i = 0; i < count && i < MAX_RECORDED_LINES; i++) {
+        snprintf(world->choose_items[i], TS_LINE_SIZE, "%s", items[i]);
+    }
+    return world->choose_item_result;
+}
+
 static bool fake_confirm(void *ctx, const char *prompt)
 {
     fake_world_t *world = ctx;
@@ -125,8 +137,9 @@ void fake_world_init(fake_world_t *world, const scripted_reply_t *replies, int r
     world->net = (net_port_t){ .ctx = world, .perform = fake_perform };
     world->clock = (clock_port_t){ .ctx = world, .now_local = fake_now_local, .sleep_seconds = fake_sleep_seconds };
     world->ui = (ui_port_t){ .ctx = world, .show_line = fake_show_line, .choose_account = fake_choose_account,
-                              .confirm = fake_confirm };
+                              .choose_item = fake_choose_item, .confirm = fake_confirm };
     world->choose_result = -1;
+    world->choose_item_result = -1;
     world->env = (sync_env_t){ &world->net, &world->clock, &world->ui, NULL, NULL, file_ops_stdio(), NULL };
 }
 

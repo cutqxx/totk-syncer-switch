@@ -6,15 +6,13 @@
 
 #include "api_save.h"
 #include "ascii_text.h"
-#include "backup_to_sd.h"
 #include "env_log.h"
-#include "paths.h"
 #include "redact.h"
 #include "retry.h"
+#include "save_apply.h"
 #include "save_fingerprint.h"
 #include "save_steps.h"
 #include "save_validate.h"
-#include "save_write.h"
 #include "text.h"
 #include "zip_reader.h"
 
@@ -215,102 +213,22 @@ static bool user_wants_restore(pull_t *p)
     return true;
 }
 
-/* --- before any change ---------------------------------------------------------------------------------------- */
+/* --- after A: the shared safe write path, then the ack ---------------------------------------------------------- */
 
-static bool fits_into_the_save(pull_t *p, int64_t *journal_bytes)
+static pull_kind_t pull_kind_of(apply_kind_t kind)
 {
-    int64_t data_bytes = 0;
-    *journal_bytes = 0;
-    const console_port_t *console = p->env->console;
-    if (!console->read_save_space(console->ctx, &p->account, &data_bytes, journal_bytes)) {
-        log_note(p, "Switch save size unknown: writing without the size check, committing every %lld KB",
-                 to_kb(SAVE_WRITE_FALLBACK_BUDGET));
-        *journal_bytes = 0;
-        return true;
+    switch (kind) {
+    case APPLY_OK: return PULL_OK;
+    case APPLY_GAME_RUNNING: return PULL_GAME_RUNNING;
+    case APPLY_GAME_CHECK_FAILED: return PULL_GAME_CHECK_FAILED;
+    case APPLY_DOES_NOT_FIT: return PULL_DOES_NOT_FIT;
+    case APPLY_BACKUP_FAILED: return PULL_BACKUP_FAILED;
+    case APPLY_MOUNT_FAILED: return PULL_MOUNT_FAILED;
+    case APPLY_WRITE_FAILED: return PULL_WRITE_FAILED;
+    case APPLY_RESTORED_BACKUP: return PULL_RESTORED_BACKUP;
+    case APPLY_LEFT_INCOMPLETE: return PULL_LEFT_INCOMPLETE;
+    default: return PULL_RESTORE_FAILED;
     }
-    log_note(p, "Switch save: %lld B usable, journal %lld B; PC save %lld B", (long long)data_bytes,
-             (long long)*journal_bytes, (long long)p->stats.total_bytes);
-    if (p->stats.total_bytes > data_bytes) {
-        return fail(p, PULL_DOES_NOT_FIT, TXT_MSG_DOES_NOT_FIT, to_kb(p->stats.total_bytes), to_kb(data_bytes));
-    }
-    return true;
-}
-
-static bool back_up_before_pull(pull_t *p)
-{
-    backup_kind_t kind = backup_account_before_pull(p->env, p->cfg, &p->account, TS_MAX_SAVE_BYTES, p->out->backup,
-                                                    p->out->message, sizeof p->out->message);
-    if (kind != BACKUP_OK) {
-        p->out->kind = PULL_BACKUP_FAILED;
-        p->out->backup[0] = '\0';
-        return false;
-    }
-    return true;
-}
-
-/* --- writing ---------------------------------------------------------------------------------------------------- */
-
-static bool write_into_save(pull_t *p, zip_reader_t *reader, int64_t journal_bytes, save_write_result_t *written,
-                            uint32_t *mount_error)
-{
-    const console_port_t *console = p->env->console;
-    char root[TS_PATH_SIZE];
-    if (!console->mount_save_readwrite(console->ctx, &p->account, root, sizeof root, mount_error)) {
-        memset(written, 0, sizeof *written);
-        return false;
-    }
-    save_write_zip(p->env->files, console, root, reader, journal_bytes, written);
-    console->unmount_save(console->ctx);
-    log_note(p, "Save write: %s, %d commits%s%s", written->is_ok ? "ok" : "FAILED", written->commits,
-             written->is_ok ? "" : ": ", written->reason);
-    return true;
-}
-
-static bool restore_backup(pull_t *p, int64_t journal_bytes, char *reason, size_t reason_size)
-{
-    body_t backup = { NULL, 0 };
-    save_zip_stats_t stats;
-    save_write_result_t written;
-    uint32_t mount_error = 0;
-    save_steps_show(p->env, TXT_STEP_RESTORING_BACKUP, p->out->backup);
-    if (!sd_backup_read(p->env->sd_root, p->out->backup, &backup)) {
-        snprintf(reason, reason_size, "cannot read the backup from the SD");
-        return false;
-    }
-    zip_reader_t *reader = zip_reader_open(backup.data, (size_t)backup.size);
-    bool is_ok = save_validate_zip(reader, &stats, reason, reason_size);
-    if (is_ok && !write_into_save(p, reader, journal_bytes, &written, &mount_error)) {
-        snprintf(reason, reason_size, "cannot open the TotK save for writing (error 0x%x)", (unsigned)mount_error);
-        is_ok = false;
-    } else if (is_ok && !written.is_ok) {
-        snprintf(reason, reason_size, "%s", written.reason);
-        is_ok = false;
-    }
-    zip_reader_close(reader);
-    body_free(&backup);
-    return is_ok;
-}
-
-static void offer_restore(pull_t *p, int64_t journal_bytes, const char *write_reason)
-{
-    char prompt[2 * TS_LINE_SIZE];
-    char backup_path[TS_PATH_SIZE];
-    char rel[TS_PATH_SIZE];
-    char reason[TS_LINE_SIZE];
-    snprintf(rel, sizeof rel, "%s/%s", TS_REL_BACKUP_DIR, p->out->backup);
-    paths_display(rel, backup_path, sizeof backup_path);
-    snprintf(prompt, sizeof prompt, TXT_PROMPT_WRITE_FAILED, write_reason, p->out->backup);
-    if (!p->env->ui->confirm(p->env->ui->ctx, prompt)) {
-        fail(p, PULL_LEFT_INCOMPLETE, TXT_MSG_LEFT_INCOMPLETE, write_reason, backup_path);
-        return;
-    }
-    if (restore_backup(p, journal_bytes, reason, sizeof reason)) {
-        log_note(p, "Backup %s restored after a failed write", p->out->backup);
-        fail(p, PULL_RESTORED_BACKUP, TXT_RESULT_BACKUP_RESTORED, p->out->backup);
-        return;
-    }
-    log_note(p, "Restore of %s failed: %s", p->out->backup, reason);
-    fail(p, PULL_RESTORE_FAILED, TXT_MSG_RESTORE_FAILED, reason, backup_path);
 }
 
 static void confirm_to_pc(pull_t *p)
@@ -330,22 +248,13 @@ static void confirm_to_pc(pull_t *p)
              is_recorded ? "" : "\n", is_recorded ? "" : TXT_WARN_ACK_FAILED);
 }
 
-static void apply(pull_t *p, int64_t journal_bytes)
+static void apply(pull_t *p)
 {
-    const console_port_t *console = p->env->console;
-    save_write_result_t written;
-    uint32_t mount_error = 0;
-    save_steps_show(p->env, "%s", TXT_STEP_WRITING_SAVE);
-    console->set_home_blocked(console->ctx, true);
-    if (!write_into_save(p, p->reader, journal_bytes, &written, &mount_error)) {
-        fail(p, PULL_MOUNT_FAILED, TXT_MSG_RW_MOUNT_FAILED, (unsigned)mount_error);
-    } else if (!written.is_ok && !written.is_changed) {
-        fail(p, PULL_WRITE_FAILED, TXT_MSG_WRITE_FAILED_UNCHANGED, written.reason);
-    } else if (!written.is_ok) {
-        offer_restore(p, journal_bytes, written.reason);
-    }
-    console->set_home_blocked(console->ctx, false);
-    if (written.is_ok) {
+    const apply_request_t request = { &p->account, p->reader, &p->stats, SD_BACKUP_BEFORE_PULL, "the PC save" };
+    apply_kind_t kind = save_apply_zip(p->env, p->cfg, &request, p->out->backup, p->out->message,
+                                       sizeof p->out->message);
+    p->out->kind = pull_kind_of(kind);
+    if (kind == APPLY_OK) {
         confirm_to_pc(p);
     }
 }
@@ -353,7 +262,6 @@ static void apply(pull_t *p, int64_t journal_bytes)
 void get_from_pc(const sync_env_t *env, const config_t *cfg, pull_result_t *out)
 {
     pull_t p;
-    int64_t journal_bytes = 0;
     memset(&p, 0, sizeof p);
     memset(out, 0, sizeof *out);
     p.env = env;
@@ -362,10 +270,9 @@ void get_from_pc(const sync_env_t *env, const config_t *cfg, pull_result_t *out)
     bool is_ready = game_is_closed(&p)
                     && step_passed(&p, save_steps_pick_account(env, TXT_ACCOUNT_MENU_PULL_TITLE, TXT_SWITCH_SAVE_NOT_CHANGED,
                                                                &p.account, out->message, sizeof out->message))
-                    && download(&p) && check_zip(&p) && user_wants_restore(&p) && game_is_closed(&p)
-                    && fits_into_the_save(&p, &journal_bytes) && back_up_before_pull(&p) && game_is_closed(&p);
+                    && download(&p) && check_zip(&p) && user_wants_restore(&p);
     if (is_ready) {
-        apply(&p, journal_bytes);
+        apply(&p);
     }
     zip_reader_close(p.reader);
     body_free(&p.zip);

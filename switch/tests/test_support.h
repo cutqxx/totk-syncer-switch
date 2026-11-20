@@ -50,6 +50,11 @@ typedef struct {
     int choose_offered;       /* account count shown to the last choose_account call */
     int choose_result;        /* what choose_account answers; -1 cancels */
     char choose_title[TS_LINE_SIZE]; /* the title of the last choose_account call */
+    int choose_item_calls;
+    int choose_item_result;   /* what choose_item answers; -1 cancels */
+    int choose_item_offered;  /* item count shown to the last choose_item call */
+    char choose_item_title[TS_LINE_SIZE];
+    char choose_items[MAX_RECORDED_LINES][TS_LINE_SIZE]; /* the first items of the last choose_item call */
     int confirm_calls;
     bool confirm_answer;      /* what confirm answers: true is A, false is B */
     bool confirm_answers[MAX_SCRIPTED_ANSWERS]; /* when confirm_answer_count > 0: the answers in order, then confirm_answer */

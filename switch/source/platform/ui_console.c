@@ -4,6 +4,7 @@
 #include <switch.h>
 
 #include "account_pick.h"
+#include "list_menu.h"
 
 void ui_init(void)
 {
@@ -63,6 +64,37 @@ bool ui_confirm(void *ctx, const char *prompt)
         consoleUpdate(NULL);
     }
     return false;
+}
+
+static void draw_item_menu(const char *title, const char *const *items, int count, int selected)
+{
+    char text[2048];
+    list_menu_render(title, items, count, selected, text, sizeof text);
+    ui_draw_screen(text);
+}
+
+int ui_choose_item(void *ctx, const char *title, const char *const *items, int count)
+{
+    PadState *pad = ctx;
+    int selected = 0;
+    draw_item_menu(title, items, count, selected);
+    while (appletMainLoop()) {
+        padUpdate(pad);
+        u64 pressed = padGetButtonsDown(pad);
+        if (pressed & HidNpadButton_A) {
+            return selected;
+        }
+        if (pressed & HidNpadButton_B) {
+            return -1;
+        }
+        int moved_to = move_selection(selected, count, pressed);
+        if (moved_to != selected) {
+            selected = moved_to;
+            draw_item_menu(title, items, count, selected);
+        }
+        consoleUpdate(NULL);
+    }
+    return -1;
 }
 
 int ui_choose_account(void *ctx, const char *title, const account_t *list, int count)

@@ -306,7 +306,7 @@ static void a_pc_save_bigger_than_the_switch_save_is_refused_with_both_sizes(voi
     run_pull(&f);
 
     CHECK_INT_EQ(f.result.kind, PULL_DOES_NOT_FIT);
-    CHECK(strncmp(f.result.message, "PC save does not fit into the Switch save: ", 43) == 0);
+    CHECK(strncmp(f.result.message, "The PC save does not fit into the Switch save: ", 47) == 0);
     CHECK(strstr(f.result.message, "KB needed, 1 KB available. " NOT_CHANGED) != NULL);
     assert_untouched(&f);
     CHECK_INT_EQ(sd_backup_count(&f), 0);

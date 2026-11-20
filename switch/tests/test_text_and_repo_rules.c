@@ -53,6 +53,9 @@ static void every_screen_and_log_string_is_printable_ascii(void)
         TXT_MSG_DOES_NOT_FIT, TXT_MSG_SPACE_UNKNOWN, TXT_MSG_PRE_PULL_BACKUP_FAILED, TXT_MSG_RW_MOUNT_FAILED,
         TXT_MSG_WRITE_FAILED_UNCHANGED, TXT_PROMPT_WRITE_FAILED, TXT_RESULT_BACKUP_RESTORED, TXT_MSG_LEFT_INCOMPLETE,
         TXT_MSG_RESTORE_FAILED, TXT_STEP_CHECKING_UNSENT, TXT_WARN_UNSENT_PROGRESS, TXT_WARN_UNSENT_UNKNOWN,
+        TXT_RESTORE_TITLE, TXT_RESTORE_MENU_TITLE, TXT_ACCOUNT_MENU_RESTORE_TITLE, TXT_MSG_NO_SD_BACKUPS,
+        TXT_STEP_CHECKING_BACKUP, TXT_MSG_SD_BACKUP_UNREADABLE, TXT_MSG_SD_BACKUP_INVALID, TXT_PROMPT_RESTORE_SD,
+        TXT_RESULT_SD_RESTORED, TXT_LIST_MORE_ABOVE, TXT_LIST_MORE_BELOW,
     };
     for (size_t i = 0; i < sizeof strings / sizeof strings[0]; i++) {
         CHECK(test_is_ascii_text(strings[i]));
@@ -274,7 +277,8 @@ static void only_the_save_adapter_commits(void)
 }
 
 /* Phase 2: one writable mount, in the save_fs adapter; reading still uses the read-only mount. In the core only the
-   save writer and the "Get from PC" scenario ask for the writable mount or a commit. */
+   save writer commits and only save_apply (the safe write path of "Get from PC" and of the SD backup restore) asks for
+   the writable mount. */
 static void the_save_is_mounted_writable_in_one_place_only(void)
 {
     CHECK_INT_EQ(count_writable_save_mounts(), 1);
@@ -284,7 +288,7 @@ static void the_save_is_mounted_writable_in_one_place_only(void)
     CHECK_INT_EQ(count_files_containing(SOURCE_DIR "/core", "->mount_save_readwrite("), 1);
     CHECK_INT_EQ(count_files_containing(SOURCE_DIR "/core", "->commit_save("), 1);
     CHECK(file_contains(SOURCE_DIR "/core", "save_write.c", "->commit_save("));
-    CHECK(file_contains(SOURCE_DIR "/core", "get_from_pc.c", "->mount_save_readwrite("));
+    CHECK(file_contains(SOURCE_DIR "/core", "save_apply.c", "->mount_save_readwrite("));
 }
 
 static void the_code_that_touches_the_save_has_no_write_calls(void)

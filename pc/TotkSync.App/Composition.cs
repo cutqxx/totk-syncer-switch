@@ -143,6 +143,7 @@ public static class Composition
         services.AddSingleton<SaveFilePicker>();
         services.AddSingleton<Toast>();
         services.AddSingleton<AppearanceState>();
+        services.AddSingleton<AppCloser>();
         services.AddSingleton<FirewallHelpPresenter>();
         services.AddSingleton<IContentDialogService, ContentDialogService>();
         services.AddSingleton<ISnackbarService, SnackbarService>();

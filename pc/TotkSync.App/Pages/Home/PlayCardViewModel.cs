@@ -1,6 +1,9 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using TotkSync.App.Services;
+using Wpf.Ui;
+using Wpf.Ui.Controls;
+using Wpf.Ui.Extensions;
 using TotkSync.Core.Game;
 using TotkSync.Core.Recomp;
 using TotkSync.Core.Settings;
@@ -17,6 +20,8 @@ public sealed partial class PlayCardViewModel : ObservableObject
     private readonly RecompUpdater _updater;
     private readonly UiThread _ui;
     private readonly AppearanceState _appearance;
+    private readonly IContentDialogService _dialogs;
+    private readonly AppCloser _closer;
 
     public PlayCardViewModel(
         GameLauncher launcher,
@@ -25,8 +30,12 @@ public sealed partial class PlayCardViewModel : ObservableObject
         SaveStatusCache cache,
         RecompUpdater updater,
         UiThread ui,
-        AppearanceState appearance)
+        AppearanceState appearance,
+        IContentDialogService dialogs,
+        AppCloser closer)
     {
+        _dialogs = dialogs;
+        _closer = closer;
         _appearance = appearance;
         _launcher = launcher;
         _watcher = watcher;
@@ -106,8 +115,35 @@ public sealed partial class PlayCardViewModel : ObservableObject
         await _watcher.TickAsync(CancellationToken.None);
     }
 
+    /// <summary>
+    /// Asks first, then downloads and starts the installer. Once it runs the launcher closes, so the installer
+    /// can replace files in the game folder; the usual shutdown still lets a Switch transfer finish.
+    /// </summary>
     [RelayCommand]
-    private Task UpdateRecompAsync() => _updater.UpdateAsync();
+    private async Task UpdateRecompAsync()
+    {
+        var question = UpdateButtonPresenter.Confirmation(_updater.Status);
+        if (question is null)
+        {
+            return;
+        }
+        var answer = await _dialogs.ShowSimpleDialogAsync(new SimpleContentDialogCreateOptions
+        {
+            Title = question.Title,
+            Content = question.Text,
+            PrimaryButtonText = question.Button,
+            CloseButtonText = "Cancel",
+        });
+        if (answer != ContentDialogResult.Primary)
+        {
+            return;
+        }
+        await _updater.UpdateAsync();
+        if (_updater.IsInstallerRunning)
+        {
+            _closer.Close();
+        }
+    }
 
     [RelayCommand]
     private void CancelUpdate() => _updater.Cancel();

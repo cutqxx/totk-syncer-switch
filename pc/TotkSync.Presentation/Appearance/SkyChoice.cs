@@ -70,13 +70,27 @@ public static class SkyChoice
 }
 
 /// <summary>
-/// When the sky moves. It holds still while TotK runs (the game gets the whole machine), while the window is
-/// minimized, when Windows animation effects are off, and when the user turned it off.
+/// When the sky moves. The launcher's own switch decides; until the user flips it, it follows the Windows
+/// animation effects setting. Either way the sky holds still while TotK runs (the game gets the whole
+/// machine) and while the window is minimized.
 /// </summary>
 public static class BackdropMotion
 {
-    public static bool IsOn(bool settingOn, bool windowsAnimationsOn, bool windowVisible, bool gameRunning)
+    public const string FollowsWindowsOff =
+        "Off because Windows animation effects are off. Turn it on to animate the sky anyway.";
+
+    public const string Normal =
+        "Clouds, islands and light move. They hold still while TotK runs and while the window is minimized.";
+
+    public static bool IsWanted(bool? setting, bool windowsAnimationsOn) => setting ?? windowsAnimationsOn;
+
+    public static bool IsOn(bool? setting, bool windowsAnimationsOn, bool windowVisible, bool gameRunning)
     {
-        return settingOn && windowsAnimationsOn && windowVisible && !gameRunning;
+        return IsWanted(setting, windowsAnimationsOn) && windowVisible && !gameRunning;
+    }
+
+    public static string Describe(bool? setting, bool windowsAnimationsOn)
+    {
+        return setting is null && !windowsAnimationsOn ? FollowsWindowsOff : Normal;
     }
 }

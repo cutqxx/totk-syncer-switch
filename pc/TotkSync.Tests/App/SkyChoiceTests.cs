@@ -59,12 +59,23 @@ public class SkyChoiceTests
     [Theory]
     [InlineData(true, true, true, false, true)]
     [InlineData(false, true, true, false, false)]
-    [InlineData(true, false, true, false, false)]
+    [InlineData(true, false, true, false, true)]
+    [InlineData(null, true, true, false, true)]
+    [InlineData(null, false, true, false, false)]
     [InlineData(true, true, false, false, false)]
     [InlineData(true, true, true, true, false)]
-    public void The_sky_moves_only_when_nothing_asks_it_to_hold_still(
-        bool settingOn, bool windowsAnimationsOn, bool windowVisible, bool gameRunning, bool expected)
+    public void The_launcher_switch_wins_over_windows_and_the_game_or_a_minimized_window_still_stop_it(
+        bool? setting, bool windowsAnimationsOn, bool windowVisible, bool gameRunning, bool expected)
     {
-        Assert.Equal(expected, BackdropMotion.IsOn(settingOn, windowsAnimationsOn, windowVisible, gameRunning));
+        Assert.Equal(expected, BackdropMotion.IsOn(setting, windowsAnimationsOn, windowVisible, gameRunning));
+    }
+
+    [Fact]
+    public void The_switch_explains_itself_only_when_windows_turned_the_sky_off()
+    {
+        Assert.Equal(BackdropMotion.FollowsWindowsOff, BackdropMotion.Describe(null, windowsAnimationsOn: false));
+        Assert.Equal(BackdropMotion.Normal, BackdropMotion.Describe(null, windowsAnimationsOn: true));
+        Assert.Equal(BackdropMotion.Normal, BackdropMotion.Describe(true, windowsAnimationsOn: false));
+        Assert.Equal(BackdropMotion.Normal, BackdropMotion.Describe(false, windowsAnimationsOn: false));
     }
 }

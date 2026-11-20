@@ -55,6 +55,11 @@ public sealed class XamlLoadTests
 
                 var button = FindAll<Wpf.Ui.Controls.Button>(page).Single(b => Equals(b.Content, "Restore"));
                 Assert.Same(viewModel.RestoreCommand, button.Command);
+                var list = FindAll<System.Windows.Controls.ListView>(page).Single();
+                Assert.Same(Application.Current.FindResource("GlassListView"), list.Style);
+                Assert.Same(Application.Current.FindResource("GlassListViewItem"), list.ItemContainerStyle);
+                Assert.True(TotkSync.App.Controls.WheelScroll.GetPassToParent(list));
+                Assert.DoesNotContain(FindAll<System.Windows.Controls.ScrollViewer>(page), v => v.TemplatedParent is TotkSync.App.Controls.PageFrame);
                 Assert.Same(row, button.CommandParameter);
                 Assert.Equal("Restore the backup from 2026-11-03 14:25", System.Windows.Automation.AutomationProperties.GetName(button));
             }

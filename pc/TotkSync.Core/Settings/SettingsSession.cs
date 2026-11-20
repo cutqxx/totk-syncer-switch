@@ -35,7 +35,7 @@ public sealed class SettingsSession(SettingsStore store, LauncherSettings initia
     /// Saves the look of the launcher. Raises <see cref="AppearanceChanged"/>, not <see cref="Changed"/>: nothing
     /// that syncs saves depends on it, so the status, recovery and update checks are not redone.
     /// </summary>
-    public async Task<string?> SetAppearanceAsync(string? sky, bool animateBackground)
+    public async Task<string?> SetAppearanceAsync(string? sky, bool? animateBackground)
     {
         var error = await ApplySerializedAsync(
             () => null,

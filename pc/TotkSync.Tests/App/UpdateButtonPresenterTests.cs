@@ -68,4 +68,24 @@ public sealed class UpdateButtonPresenterTests
         Assert.Equal(("Installing update…", false), (card.Label, card.IsEnabled));
         Assert.Equal("Play is available again when the installer closes.", card.Caption);
     }
+
+    [Fact]
+    public void Before_an_update_the_question_says_the_launcher_closes_for_the_installer()
+    {
+        var question = UpdateButtonPresenter.Confirmation(new UpdateStatus.Available(Installed, Release));
+
+        Assert.NotNull(question);
+        Assert.Equal("Update the TotK PC port to 0.4.2?", question.Title);
+        Assert.Contains("downloads the update (158 MB)", question.Text);
+        Assert.Contains("then closes and opens the TotK installer", question.Text);
+        Assert.Contains("Start TotK Save Sync again when the installation is done.", question.Text);
+        Assert.Equal("Download and install", question.Button);
+    }
+
+    [Fact]
+    public void There_is_no_question_when_no_update_is_offered()
+    {
+        Assert.Null(UpdateButtonPresenter.Confirmation(new UpdateStatus.UpToDate(Installed)));
+        Assert.Null(UpdateButtonPresenter.Confirmation(new UpdateStatus.InstallerRunning(Release)));
+    }
 }

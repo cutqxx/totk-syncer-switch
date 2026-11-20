@@ -63,15 +63,18 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     public bool AnimateBackground
     {
-        get => _settings.Current.AnimateBackground;
+        get => BackdropMotion.IsWanted(_settings.Current.AnimateBackground, System.Windows.SystemParameters.ClientAreaAnimation);
         set
         {
-            if (value != _settings.Current.AnimateBackground)
+            if (value != AnimateBackground || _settings.Current.AnimateBackground is null)
             {
                 _ = CommitAppearanceAsync(SkyChoice.Normalize(_settings.Current.Sky), value);
             }
         }
     }
+
+    public string AnimateBackgroundDescription =>
+        BackdropMotion.Describe(_settings.Current.AnimateBackground, System.Windows.SystemParameters.ClientAreaAnimation);
 
     [ObservableProperty]
     public partial string AppearanceError { get; set; }
@@ -162,7 +165,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     [RelayCommand]
     private async Task OpenDataFolderAsync() => DataFolderError = await _shell.OpenAppDataFolderAsync(_paths) ?? "";
 
-    private async Task CommitAppearanceAsync(string sky, bool animateBackground)
+    private async Task CommitAppearanceAsync(string sky, bool? animateBackground)
     {
         AppearanceError = await _settings.SetAppearanceAsync(SkyChoice.ToStored(sky), animateBackground) ?? "";
         RefreshAppearance();
@@ -172,6 +175,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(SelectedSky));
         OnPropertyChanged(nameof(AnimateBackground));
+        OnPropertyChanged(nameof(AnimateBackgroundDescription));
     }
 
     private void Refresh()

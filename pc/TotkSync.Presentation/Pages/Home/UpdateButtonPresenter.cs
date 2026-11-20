@@ -18,8 +18,23 @@ public sealed record UpdateButtonModel(
     public bool HasToolTip => ToolTip.Length > 0;
 }
 
+/// <summary>The question before an update: the launcher downloads, then closes and opens the installer.</summary>
+public sealed record UpdateConfirmation(string Title, string Text, string Button);
+
 public static class UpdateButtonPresenter
 {
+    public static UpdateConfirmation? Confirmation(UpdateStatus status)
+    {
+        return status is UpdateStatus.Available available
+            ? new UpdateConfirmation(
+                $"Update the TotK PC port to {available.Release.Version}?",
+                $"TotK Save Sync downloads the update ({Megabytes(available.Release.Size)} MB), then closes and opens "
+                + "the TotK installer, so the installer can change files in the game folder.\n\n"
+                + "Start TotK Save Sync again when the installation is done.",
+                "Download and install")
+            : null;
+    }
+
     public static UpdateButtonModel From(UpdateStatus status, string lastError)
     {
         return status switch

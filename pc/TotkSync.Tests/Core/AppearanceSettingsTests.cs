@@ -10,7 +10,7 @@ public class AppearanceSettingsTests
     private string SettingsPath => _temp.Combine("settings.json");
 
     [Fact]
-    public void A_settings_file_from_before_the_sky_loads_with_auto_and_motion_on()
+    public void A_settings_file_from_before_the_sky_loads_with_auto_and_motion_following_windows()
     {
         using var _ = _temp;
         File.WriteAllText(SettingsPath, """{ "port": 8765, "keep_backups": 20 }""");
@@ -18,7 +18,7 @@ public class AppearanceSettingsTests
         var settings = new SettingsStore(SettingsPath).Load();
 
         Assert.Null(settings.Sky);
-        Assert.True(settings.AnimateBackground);
+        Assert.Null(settings.AnimateBackground);
     }
 
     [Fact]
@@ -57,6 +57,6 @@ public class AppearanceSettingsTests
         Assert.StartsWith("Couldn't save settings:", error);
         Assert.Equal(0, appearanceChanges);
         Assert.Null(session.Current.Sky);
-        Assert.True(session.Current.AnimateBackground);
+        Assert.Null(session.Current.AnimateBackground);
     }
 }

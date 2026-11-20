@@ -43,11 +43,13 @@
             <Border Margin="{StaticResource Space.TopM}"
                     Style="{StaticResource GlassPanel}"
                     Visibility="{Binding HasRows, Converter={StaticResource BoolToVisibility}}">
-            <ListView AutomationProperties.Name="PC save backups, newest first"
+            <ListView controls:WheelScroll.PassToParent="True"
+                      AutomationProperties.Name="PC save backups, newest first"
+                      ItemContainerStyle="{StaticResource GlassListViewItem}"
                       ItemsSource="{Binding Rows}"
-                      ScrollViewer.VerticalScrollBarVisibility="Disabled">
+                      Style="{StaticResource GlassListView}">
                 <ListView.View>
-                    <GridView>
+                    <GridView ColumnHeaderContainerStyle="{StaticResource GlassColumnHeader}">
                         <GridViewColumn Width="150" Header="Date">
                             <GridViewColumn.CellTemplate>
                                 <DataTemplate DataType="{x:Type backups:BackupRowModel}">

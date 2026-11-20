@@ -33,11 +33,13 @@
             <Border Margin="{StaticResource Space.TopM}"
                     Style="{StaticResource GlassPanel}"
                     Visibility="{Binding IsEmpty, Converter={StaticResource InvertedBoolToVisibility}}">
-            <ListView AutomationProperties.Name="Requests from the Switch"
+            <ListView controls:WheelScroll.PassToParent="True"
+                      AutomationProperties.Name="Requests from the Switch"
+                      ItemContainerStyle="{StaticResource GlassListViewItem}"
                       ItemsSource="{Binding Rows}"
-                      ScrollViewer.VerticalScrollBarVisibility="Disabled">
+                      Style="{StaticResource GlassListView}">
                 <ListView.View>
-                    <GridView>
+                    <GridView ColumnHeaderContainerStyle="{StaticResource GlassColumnHeader}">
                         <GridViewColumn Width="170" Header="Time">
                             <GridViewColumn.CellTemplate>
                                 <DataTemplate DataType="{x:Type activity:ActivityRowModel}">

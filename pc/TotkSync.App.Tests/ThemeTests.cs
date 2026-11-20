@@ -89,7 +89,7 @@ public sealed class ThemeTests
             var viewModel = WpfApp.Services.GetRequiredService<SettingsViewModel>();
 
             Assert.Equal(SkyChoice.Auto, viewModel.SelectedSky.Value);
-            Assert.True(viewModel.AnimateBackground);
+            Assert.Equal(SystemParameters.ClientAreaAnimation, viewModel.AnimateBackground);
             Assert.Equal(4, viewModel.SkyOptions.Count);
         });
     }

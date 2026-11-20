@@ -21,6 +21,17 @@
     <controls:InvertedBoolToVisibilityConverter x:Key="InvertedBoolToVisibility" />
     <home:SaveCardIconConverter x:Key="SaveCardIconToSymbol" />
 
+    <!--  A section title that sits on the sky, not on a card: always light, with a soft shadow.  -->
+    <Style x:Key="SectionHeader" TargetType="{x:Type ui:TextBlock}">
+        <Setter Property="FontTypography" Value="BodyStrong" />
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+        <Setter Property="Effect">
+            <Setter.Value>
+                <DropShadowEffect BlurRadius="8" Opacity="0.7" ShadowDepth="0" Color="Black" />
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <Style x:Key="CaptionText" TargetType="{x:Type ui:TextBlock}">
         <Setter Property="FontTypography" Value="Caption" />
         <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
@@ -34,10 +45,10 @@
     </Style>
 
     <Style TargetType="{x:Type controls:PageFrame}">
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type controls:PageFrame}">
-                    <ScrollViewer VerticalScrollBarVisibility="Auto">
                         <Grid Margin="{StaticResource Space.PagePadding}">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" MaxWidth="1080" />
@@ -50,7 +61,6 @@
                                 <ContentPresenter Margin="{StaticResource Space.TopL}" />
                             </StackPanel>
                         </Grid>
-                    </ScrollViewer>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>

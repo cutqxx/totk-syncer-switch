@@ -3,7 +3,10 @@ using System.Text;
 namespace TotkSync.Core.Settings;
 
 /// <param name="Sky">The launcher's sky: "day", "sunset", "night", or null (and anything unknown) to follow the clock.</param>
-/// <param name="AnimateBackground">Whether the sky behind the pages moves.</param>
+/// <param name="AnimateBackground">
+/// Whether the sky behind the pages moves: true or false as the user chose, null to follow the Windows
+/// animation effects setting.
+/// </param>
 public sealed record LauncherSettings(
     string? GameDir = null,
     string? SaveDir = null,
@@ -11,7 +14,7 @@ public sealed record LauncherSettings(
     string? Token = null,
     int KeepBackups = LauncherSettings.DefaultKeepBackups,
     string? Sky = null,
-    bool AnimateBackground = true)
+    bool? AnimateBackground = null)
 {
     public const int DefaultPort = 8765;
     public const int DefaultKeepBackups = 20;

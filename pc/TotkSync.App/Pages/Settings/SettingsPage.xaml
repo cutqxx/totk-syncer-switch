@@ -5,7 +5,7 @@
       xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
     <controls:PageFrame Title="Settings">
         <StackPanel>
-            <ui:TextBlock FontTypography="BodyStrong" Text="Game" />
+            <ui:TextBlock Style="{StaticResource SectionHeader}" Text="Game" />
 
             <ui:CardControl Margin="{StaticResource Space.TopS}" Icon="{ui:SymbolIcon Folder24}">
                 <ui:CardControl.Header>
@@ -48,7 +48,7 @@
             </ui:CardControl>
             <controls:FieldError Message="{Binding SaveFolderError}" />
 
-            <ui:TextBlock Margin="{StaticResource Space.TopXL}" FontTypography="BodyStrong" Text="Network" />
+            <ui:TextBlock Margin="{StaticResource Space.TopXL}" Style="{StaticResource SectionHeader}" Text="Network" />
 
             <ui:CardControl Margin="{StaticResource Space.TopS}" Icon="{ui:SymbolIcon Server24}">
                 <ui:CardControl.Header>
@@ -71,7 +71,7 @@
                         Message="Save switch-config.json again."
                         Severity="Informational" />
 
-            <ui:TextBlock Margin="{StaticResource Space.TopXL}" FontTypography="BodyStrong" Text="Backups" />
+            <ui:TextBlock Margin="{StaticResource Space.TopXL}" Style="{StaticResource SectionHeader}" Text="Backups" />
 
             <ui:CardControl Margin="{StaticResource Space.TopS}" Icon="{ui:SymbolIcon Archive24}">
                 <ui:CardControl.Header>
@@ -87,7 +87,7 @@
             </ui:CardControl>
             <controls:FieldError Message="{Binding KeepBackupsError}" />
 
-            <ui:TextBlock Margin="{StaticResource Space.TopXL}" FontTypography="BodyStrong" Text="Appearance" />
+            <ui:TextBlock Margin="{StaticResource Space.TopXL}" Style="{StaticResource SectionHeader}" Text="Appearance" />
 
             <ui:CardControl Margin="{StaticResource Space.TopS}" Icon="{ui:SymbolIcon WeatherSunny24}">
                 <ui:CardControl.Header>
@@ -103,14 +103,14 @@
             <ui:CardControl Margin="{StaticResource Space.TopS}" Icon="{ui:SymbolIcon Sparkle24}">
                 <ui:CardControl.Header>
                     <controls:SettingHeader Title="Animate the background"
-                                            Description="Clouds, islands and light move. They hold still while TotK runs, while the window is minimized and when Windows animation effects are off." />
+                                            Description="{Binding AnimateBackgroundDescription}" />
                 </ui:CardControl.Header>
                 <ui:ToggleSwitch AutomationProperties.Name="Animate the background"
                                  IsChecked="{Binding AnimateBackground, Mode=TwoWay}" />
             </ui:CardControl>
             <controls:FieldError Message="{Binding AppearanceError}" />
 
-            <ui:TextBlock Margin="{StaticResource Space.TopXL}" FontTypography="BodyStrong" Text="About" />
+            <ui:TextBlock Margin="{StaticResource Space.TopXL}" Style="{StaticResource SectionHeader}" Text="About" />
 
             <ui:CardControl Margin="{StaticResource Space.TopS}" Icon="{ui:SymbolIcon Info24}">
                 <ui:CardControl.Header>

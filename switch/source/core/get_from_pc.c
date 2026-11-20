@@ -14,6 +14,7 @@
 #include "save_steps.h"
 #include "save_validate.h"
 #include "text.h"
+#include "transfer_progress.h"
 #include "zip_reader.h"
 
 typedef struct {
@@ -103,9 +104,14 @@ static bool download(pull_t *p)
 {
     http_request_t request;
     http_response_t response;
+    transfer_progress_t progress;
+    const console_port_t *console = p->env->console;
     save_steps_show(p->env, "%s", TXT_STEP_DOWNLOADING);
     api_build_get_save_request(p->cfg, &request);
+    transfer_progress_attach(&progress, p->env, TXT_PROGRESS_DOWNLOADING, &request);
+    console->set_keep_awake(console->ctx, true);
     retry_perform(p->env, &request, &response);
+    console->set_keep_awake(console->ctx, false);
     api_interpret_get_save(&response, &p->answer);
     log_note(p, "GET /save: %lld B in %.1f s, HTTP %ld, curl %d", (long long)response.body.size, response.seconds,
              response.http_code, response.curl_code);

@@ -62,6 +62,10 @@ typedef struct {
     char confirm_prompt[TS_LINE_SIZE]; /* the prompt of the last confirm call */
     char confirm_prompts[MAX_RECORDED_PROMPTS][TS_LINE_SIZE]; /* every prompt, in order */
     char request_urls[MAX_RECORDED_LINES][TS_URL_SIZE]; /* the URL of every request, in order */
+    int progress_count;       /* show_progress calls */
+    char progress_lines[MAX_RECORDED_LINES][TS_LINE_SIZE]; /* the first progress lines, in order */
+    bool is_kept_awake;       /* set by the fake console's set_keep_awake */
+    int net_calls_kept_awake; /* requests performed while the console was kept awake */
     int ui_line_count;
     char ui_lines[MAX_RECORDED_LINES][TS_LINE_SIZE];
     char last_ui_line[TS_LINE_SIZE];
@@ -106,6 +110,8 @@ typedef struct {
     int home_block_calls;
     int home_unblock_calls;
     bool is_home_blocked;
+    int keep_awake_calls;         /* set_keep_awake(true) calls */
+    bool was_awake_at_rw_mount;   /* the console was kept awake when the last read-write mount happened */
     bool is_mounted;              /* a mount (either kind) is active */
     int probe_results_count;      /* when > 0: probe_results answer the probes in order, then probe */
     game_process_info_t probe_results[MAX_SCRIPTED_ANSWERS];

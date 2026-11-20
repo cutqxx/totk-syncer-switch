@@ -23,10 +23,21 @@ void ui_draw_screen(const char *text)
     consoleUpdate(NULL);
 }
 
+static bool is_progress_line_open;
+
 void ui_show_line(void *ctx, const char *line)
 {
     (void)ctx;
-    printf("%s\n", line);
+    printf("%s%s\n", is_progress_line_open ? "\n" : "", line);
+    is_progress_line_open = false;
+    consoleUpdate(NULL);
+}
+
+void ui_show_progress(void *ctx, const char *line)
+{
+    (void)ctx;
+    printf("\r%-70s", line);
+    is_progress_line_open = true;
     consoleUpdate(NULL);
 }
 

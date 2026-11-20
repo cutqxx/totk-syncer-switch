@@ -90,6 +90,7 @@ static void fixture_close(restore_fixture_t *f)
 {
     CHECK(!f->console.is_mounted);
     CHECK(!f->console.is_home_blocked);
+    CHECK(!f->world.is_kept_awake);
     CHECK_INT_EQ(f->world.net_calls, 0); /* a restore from the SD never talks to the PC */
     CHECK(test_is_ascii_text(f->result.message));
     fake_world_release(&f->world);
@@ -169,6 +170,7 @@ static void the_chosen_backup_is_written_exactly_and_the_replaced_save_is_backed
     CHECK(f.console.commit_calls >= 1);
     CHECK_INT_EQ(f.console.home_block_calls, 1);
     CHECK_INT_EQ(f.console.home_unblock_calls, 1);
+    CHECK(f.console.was_awake_at_rw_mount);
     fixture_close(&f);
 }
 

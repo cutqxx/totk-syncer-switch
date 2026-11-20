@@ -100,6 +100,7 @@ static void run_connected_loop(PadState *pad, const config_t *cfg)
                            .show_line = ui_show_line,
                            .choose_account = ui_choose_account,
                            .choose_item = ui_choose_item,
+                           .show_progress = ui_show_progress,
                            .confirm = ui_confirm };
     const console_port_t console = { .ctx = NULL,
                                      .find_game_process = system_nx_find_game_process,
@@ -109,7 +110,8 @@ static void run_connected_loop(PadState *pad, const config_t *cfg)
                                      .mount_save_readwrite = save_fs_mount_readwrite,
                                      .commit_save = save_fs_commit,
                                      .read_save_space = save_fs_read_space,
-                                     .set_home_blocked = system_nx_set_home_blocked };
+                                     .set_home_blocked = system_nx_set_home_blocked,
+                                     .set_keep_awake = system_nx_set_keep_awake };
     log_sink_t log;
     log_sink_init(&log, SD_ROOT, cfg->token);
     const sync_env_t env = { &net, &clock, &ui, &log, &console, file_ops_stdio(), SD_ROOT };

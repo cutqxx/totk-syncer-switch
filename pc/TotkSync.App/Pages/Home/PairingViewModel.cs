@@ -98,6 +98,10 @@ public sealed partial class PairingViewModel : ObservableObject
     [RelayCommand]
     public Task ShowFirewallHelpAsync() => _firewall.ShowAsync(SelectedAddress);
 
+    /// <summary>The server has run for two minutes and the Switch has not made a single request.</summary>
+    [ObservableProperty]
+    public partial bool IsNoContactHintOpen { get; set; }
+
     private void ShowSaveOutcome(string? error, string path)
     {
         if (error is not null)

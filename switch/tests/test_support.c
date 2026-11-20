@@ -51,6 +51,19 @@ static void fake_perform(void *ctx, const http_request_t *req, http_response_t *
         snprintf(world->request_urls[world->net_calls], TS_URL_SIZE, "%s", req->url);
     }
     world->net_calls++;
+    world->net_calls_kept_awake += world->is_kept_awake ? 1 : 0;
+    if (req->on_progress != NULL) {
+        /* like curl: the total is the request body for an upload, the scripted answer's body otherwise */
+        int64_t total = req->body != NULL ? req->body->size
+                        : world->binary_body != NULL && index == world->binary_reply_index
+                            ? (int64_t)world->binary_body_size
+                            : (int64_t)(world->replies[index].body != NULL ? strlen(world->replies[index].body) : 0);
+        req->on_progress(req->progress_ctx, 0, 0);
+        req->on_progress(req->progress_ctx, 0, total);
+        req->on_progress(req->progress_ctx, (total + 1) / 2, total);
+        req->on_progress(req->progress_ctx, (total + 1) / 2, total);
+        req->on_progress(req->progress_ctx, total, total);
+    }
     if (req->body != NULL) {
         bool is_other_body = world->sent_body.data != NULL
                              && (world->sent_body.size != req->body->size
@@ -102,6 +115,15 @@ static int fake_choose_account(void *ctx, const char *title, const account_t *li
     return world->choose_result;
 }
 
+static void fake_show_progress(void *ctx, const char *line)
+{
+    fake_world_t *world = ctx;
+    if (world->progress_count < MAX_RECORDED_LINES) {
+        snprintf(world->progress_lines[world->progress_count], TS_LINE_SIZE, "%s", line);
+    }
+    world->progress_count++;
+}
+
 static int fake_choose_item(void *ctx, const char *title, const char *const *items, int count)
 {
     fake_world_t *world = ctx;
@@ -137,7 +159,8 @@ void fake_world_init(fake_world_t *world, const scripted_reply_t *replies, int r
     world->net = (net_port_t){ .ctx = world, .perform = fake_perform };
     world->clock = (clock_port_t){ .ctx = world, .now_local = fake_now_local, .sleep_seconds = fake_sleep_seconds };
     world->ui = (ui_port_t){ .ctx = world, .show_line = fake_show_line, .choose_account = fake_choose_account,
-                              .choose_item = fake_choose_item, .confirm = fake_confirm };
+                              .choose_item = fake_choose_item, .show_progress = fake_show_progress,
+                              .confirm = fake_confirm };
     world->choose_result = -1;
     world->choose_item_result = -1;
     world->env = (sync_env_t){ &world->net, &world->clock, &world->ui, NULL, NULL, file_ops_stdio(), NULL };
@@ -216,6 +239,7 @@ static bool fake_mount_rw(void *ctx, const account_t *account, char *root_out, s
     fake_console_t *console = ctx;
     console->rw_mount_calls++;
     console->mounted_account = *account;
+    console->was_awake_at_rw_mount = console->world->is_kept_awake;
     if (!console->does_rw_mount_succeed || console->rw_mount_calls == console->fail_rw_mount_at) {
         *error_code = console->rw_mount_error;
         return false;
@@ -251,6 +275,13 @@ static bool fake_read_space(void *ctx, const account_t *account, int64_t *data_b
     return console->is_space_known;
 }
 
+static void fake_set_keep_awake(void *ctx, bool is_awake)
+{
+    fake_console_t *console = ctx;
+    console->world->is_kept_awake = is_awake;
+    console->keep_awake_calls += is_awake ? 1 : 0;
+}
+
 static void fake_set_home_blocked(void *ctx, bool is_blocked)
 {
     fake_console_t *console = ctx;
@@ -279,7 +310,8 @@ void fake_console_init(fake_console_t *console, fake_world_t *world)
                                       .list_accounts_with_save = fake_list_accounts, .mount_save_readonly = fake_mount,
                                       .unmount_save = fake_unmount, .mount_save_readwrite = fake_mount_rw,
                                       .commit_save = fake_commit, .read_save_space = fake_read_space,
-                                      .set_home_blocked = fake_set_home_blocked };
+                                      .set_home_blocked = fake_set_home_blocked,
+                                      .set_keep_awake = fake_set_keep_awake };
     world->env.console = &console->port;
 }
 

@@ -33,6 +33,7 @@ void run_send_conflict_tests(void);
 void run_send_to_pc_tests(void);
 void run_sha256_tests(void);
 void run_text_and_repo_rule_tests(void);
+void run_transfer_progress_tests(void);
 void run_zip_writer_tests(void);
 
 int main(void)
@@ -42,6 +43,7 @@ int main(void)
     run_http_tests();
     run_body_tests();
     run_retry_tests();
+    run_transfer_progress_tests();
     run_api_tests();
     run_ascii_text_tests();
     run_pc_status_tests();

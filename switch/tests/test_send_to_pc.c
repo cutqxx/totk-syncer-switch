@@ -45,6 +45,7 @@ static void fixture_open(send_fixture_t *f, long http_code, int curl_code, const
 
 static void fixture_close(send_fixture_t *f)
 {
+    CHECK(!f->world.is_kept_awake); /* the screen may dim again once the send is over */
     fake_world_release(&f->world);
     free(f->reply_body);
 }
@@ -691,8 +692,25 @@ static void the_transfer_line_into_a_small_buffer_stays_terminated(void)
     CHECK_INT_EQ((unsigned char)note[8], 0x5A);
 }
 
+static void the_upload_shows_its_progress_and_keeps_the_console_awake(void)
+{
+    send_fixture_t f;
+    fixture_open_success(&f);
+
+    run_send(&f);
+
+    CHECK_INT_EQ(f.world.progress_count, 3); /* once per new percent: unknown total and repeats are skipped */
+    CHECK_STR_EQ(f.world.progress_lines[0], "Sending to PC... 0%");
+    CHECK_STR_EQ(f.world.progress_lines[1], "Sending to PC... 50%");
+    CHECK_STR_EQ(f.world.progress_lines[2], "Sending to PC... 100%");
+    CHECK_INT_EQ(f.world.net_calls_kept_awake, 1);
+    CHECK_INT_EQ(f.console.keep_awake_calls, 1);
+    fixture_close(&f);
+}
+
 void run_send_to_pc_tests(void)
 {
+    RUN_TEST(the_upload_shows_its_progress_and_keeps_the_console_awake);
     RUN_TEST(a_running_game_stops_the_send_before_mounting_or_sending);
     RUN_TEST(a_failed_game_check_is_handled_like_a_running_game_and_shows_the_error_code);
     RUN_TEST(a_probe_that_reports_nothing_is_a_failed_check_not_a_clear_game);

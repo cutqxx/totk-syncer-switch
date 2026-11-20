@@ -173,6 +173,7 @@ static apply_kind_t write_with_home_locked(apply_t *a)
     apply_kind_t kind = APPLY_OK;
     save_steps_show(a->env, TXT_STEP_WRITING_SAVE, a->request->what);
     console->set_home_blocked(console->ctx, true);
+    console->set_keep_awake(console->ctx, true);
     if (!write_into_save(a, a->request->reader, &written, &mount_error)) {
         kind = say(a, APPLY_MOUNT_FAILED, TXT_MSG_RW_MOUNT_FAILED, (unsigned)mount_error);
     } else if (!written.is_ok && !written.is_changed) {
@@ -180,6 +181,7 @@ static apply_kind_t write_with_home_locked(apply_t *a)
     } else if (!written.is_ok) {
         kind = offer_restore(a, written.reason);
     }
+    console->set_keep_awake(console->ctx, false);
     console->set_home_blocked(console->ctx, false);
     return kind;
 }

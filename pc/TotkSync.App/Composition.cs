@@ -130,6 +130,7 @@ public static class Composition
     private static void AddPages(IServiceCollection services)
     {
         services.AddSingleton<PairingViewModel>();
+        services.AddSingleton<NoContactWatch>();
         services.AddSingleton<ServerCardViewModel>();
         services.AddSingleton<PlayCardViewModel>();
         services.AddSingleton<HomeViewModel>();

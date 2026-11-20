@@ -123,6 +123,23 @@ static void configure_callbacks(CURL *curl, transfer_t *transfer, char *error_bu
     curl_easy_setopt(curl, CURLOPT_VERBOSE, 1L);
 }
 
+static int report_progress(void *user, curl_off_t dltotal, curl_off_t dlnow, curl_off_t ultotal, curl_off_t ulnow)
+{
+    const http_request_t *req = user;
+    bool is_upload = req->body != NULL && req->method == HTTP_PUT;
+    req->on_progress(req->progress_ctx, (int64_t)(is_upload ? ulnow : dlnow), (int64_t)(is_upload ? ultotal : dltotal));
+    return 0; /* never aborts the transfer */
+}
+
+static void configure_progress(CURL *curl, const http_request_t *req)
+{
+    if (req->on_progress != NULL) {
+        curl_easy_setopt(curl, CURLOPT_XFERINFOFUNCTION, report_progress);
+        curl_easy_setopt(curl, CURLOPT_XFERINFODATA, (void *)req);
+        curl_easy_setopt(curl, CURLOPT_NOPROGRESS, 0L);
+    }
+}
+
 static void reredact_trace(http_response_t *out)
 {
     char redacted[TS_TRACE_SIZE] = "";
@@ -170,6 +187,7 @@ void http_curl_perform(void *ctx, const http_request_t *req, http_response_t *ou
     curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
     configure_request_body(curl, req, &source);
     configure_callbacks(curl, &transfer, error_buffer);
+    configure_progress(curl, req);
     CURLcode code = curl_easy_perform(curl);
     collect_outcome(curl, code, error_buffer, out);
     curl_slist_free_all(headers);

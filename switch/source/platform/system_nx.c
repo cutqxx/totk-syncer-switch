@@ -93,3 +93,9 @@ void system_nx_set_home_blocked(void *ctx, bool is_blocked)
         appletEndBlockingHomeButton();
     }
 }
+
+void system_nx_set_keep_awake(void *ctx, bool is_awake)
+{
+    (void)ctx;
+    appletSetMediaPlaybackState(is_awake); /* what video players use: no dimming, no auto-sleep */
+}

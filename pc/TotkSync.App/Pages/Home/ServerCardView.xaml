@@ -151,6 +151,18 @@
                            Content="_Firewall help"
                            Icon="{ui:SymbolIcon Shield24}" />
 
+                <ui:InfoBar Title="The Switch hasn't connected yet"
+                            AutomationProperties.LiveSetting="Polite"
+                            Margin="{StaticResource Space.TopS}"
+                            IsClosable="True"
+                            IsOpen="{Binding IsNoContactHintOpen, Mode=TwoWay}"
+                            Message="No requests in 2 minutes. If the Switch shows &quot;PC: not reachable&quot;, Windows Firewall may be blocking it."
+                            Severity="Warning">
+                    <ui:Button Appearance="Secondary"
+                               Command="{Binding ShowFirewallHelpCommand}"
+                               Content="Firewall help" />
+                </ui:InfoBar>
+
                 <controls:FieldError Message="{Binding PairingError}" />
 
                 <ui:InfoBar Title="switch-config.json saved"

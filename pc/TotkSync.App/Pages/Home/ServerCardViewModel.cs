@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using TotkSync.App.Services;
 using TotkSync.Core.Activity;
 using TotkSync.Core.Display;
+using TotkSync.Core.Pairing;
 using TotkSync.Server;
 
 namespace TotkSync.App.Pages.Home;
@@ -22,6 +23,7 @@ public sealed partial class ServerCardViewModel : ObservableObject
     public ServerCardViewModel(
         ServerHost host,
         ActivityLog activity,
+        NoContactWatch noContact,
         UiThread ui,
         Navigator navigator,
         PairingViewModel pairing,
@@ -38,7 +40,14 @@ public sealed partial class ServerCardViewModel : ObservableObject
         Card = ServerCardPresenter.From(host.State);
         LastRequestText = NoRequestsText;
         host.Changed += ApplyState;
-        activity.EntryAdded += entry => _ui.Post(() => ShowLastRequest(entry));
+        host.Changed += () => noContact.ServerRunning(_host.State.Phase == ServerPhase.Running);
+        activity.EntryAdded += entry =>
+        {
+            noContact.RequestSeen();
+            _ui.Post(() => ShowLastRequest(entry));
+        };
+        noContact.Changed += () => _ui.Post(() => Pairing.IsNoContactHintOpen = noContact.IsQuietTooLong);
+        noContact.ServerRunning(host.State.Phase == ServerPhase.Running);
     }
 
     public PairingViewModel Pairing { get; }

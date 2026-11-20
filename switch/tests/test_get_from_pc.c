@@ -115,6 +115,7 @@ static void fixture_close(pull_fixture_t *f)
 {
     CHECK(!f->console.is_mounted); /* unmounted on every path */
     CHECK(!f->console.is_home_blocked);
+    CHECK(!f->world.is_kept_awake);
     CHECK(test_is_ascii_text(f->result.message));
     CHECK_STR_NOT_CONTAINS(f->result.message, CONTRACT_TOKEN);
     free(f->ack_body);
@@ -676,8 +677,26 @@ static void nothing_is_checked_when_the_pull_stops_before_the_question(void)
     fixture_close(&f);
 }
 
+static void the_download_shows_its_progress_and_the_console_stays_awake_for_download_and_write(void)
+{
+    pull_fixture_t f;
+    fixture_open(&f);
+
+    run_pull(&f);
+
+    CHECK_INT_EQ(f.world.progress_count, 3);
+    CHECK_STR_EQ(f.world.progress_lines[0], "Downloading the PC save... 0%");
+    CHECK_STR_EQ(f.world.progress_lines[1], "Downloading the PC save... 50%");
+    CHECK_STR_EQ(f.world.progress_lines[2], "Downloading the PC save... 100%");
+    CHECK_INT_EQ(f.world.net_calls_kept_awake, 1); /* the download; the short ack does not need it */
+    CHECK(f.console.was_awake_at_rw_mount);
+    CHECK_INT_EQ(f.console.keep_awake_calls, 2);
+    fixture_close(&f);
+}
+
 void run_get_from_pc_tests(void)
 {
+    RUN_TEST(the_download_shows_its_progress_and_the_console_stays_awake_for_download_and_write);
     RUN_TEST(get_from_pc_restores_the_pc_save_exactly_and_confirms_the_sync);
     RUN_TEST(the_restore_question_shows_the_pc_date_file_count_and_size);
     RUN_TEST(a_verified_before_pull_backup_of_the_old_save_is_made_before_writing);

@@ -30,6 +30,8 @@
 #define TXT_STEP_SAVE_READ "Save read: %d files, %d folders, %lld KB"
 #define TXT_STEP_ZIP_READY "ZIP ready: %lld KB"
 #define TXT_STEP_SENDING "Sending to PC... (%lld KB)"
+#define TXT_PROGRESS_SENDING "Sending to PC... %d%%"
+#define TXT_PROGRESS_DOWNLOADING "Downloading the PC save... %d%%"
 #define TXT_STEP_WAIT "Please wait: buttons and HOME do not respond until this ends"
 #define TXT_RESULT_SENT "SENT TO PC. PC backup: %s"
 #define TXT_RESULT_UNCHANGED "PC already has this save"

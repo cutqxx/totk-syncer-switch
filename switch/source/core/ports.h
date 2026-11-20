@@ -31,6 +31,8 @@ typedef struct {
     int (*choose_account)(void *ctx, const char *title, const account_t *list, int count);
     /* The same for any list of printable ASCII lines (the SD backups): returns the picked index, or -1 when cancelled. */
     int (*choose_item)(void *ctx, const char *title, const char *const *items, int count);
+    /* Replaces the progress line ("Sending to PC... 42%") instead of adding a new line each time. */
+    void (*show_progress)(void *ctx, const char *line);
     /* Shows prompt and blocks until A (true) or B (false) is pressed. */
     bool (*confirm)(void *ctx, const char *prompt);
 } ui_port_t;
@@ -54,6 +56,8 @@ typedef struct {
     bool (*read_save_space)(void *ctx, const account_t *account, int64_t *data_bytes, int64_t *journal_bytes);
     /* true: HOME does nothing until called again with false. */
     void (*set_home_blocked)(void *ctx, bool is_blocked);
+    /* true: the screen does not dim and the console does not go to sleep until called again with false. */
+    void (*set_keep_awake)(void *ctx, bool is_awake);
 } console_port_t;
 
 typedef struct {

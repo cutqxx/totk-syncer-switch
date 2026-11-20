@@ -20,4 +20,7 @@ int system_nx_list_accounts_with_save(void *ctx, account_t *out, int max);
 /* console_port_t.set_home_blocked: appletBeginBlockingHomeButton / appletEndBlockingHomeButton. */
 void system_nx_set_home_blocked(void *ctx, bool is_blocked);
 
+/* console_port_t.set_keep_awake: media playback state on, so the screen does not dim and the console does not sleep. */
+void system_nx_set_keep_awake(void *ctx, bool is_awake);
+
 #endif

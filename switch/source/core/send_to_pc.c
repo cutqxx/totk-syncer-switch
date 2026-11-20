@@ -10,6 +10,7 @@
 #include "retry.h"
 #include "save_steps.h"
 #include "text.h"
+#include "transfer_progress.h"
 
 typedef struct {
     const sync_env_t *env;
@@ -146,9 +147,14 @@ static void put_zip(send_context_t *ctx, const body_t *zip, const pack_stats_t *
     } else {
         api_build_put_request(ctx->cfg, zip, &request);
     }
+    transfer_progress_t progress;
+    const console_port_t *console = ctx->env->console;
+    transfer_progress_attach(&progress, ctx->env, TXT_PROGRESS_SENDING, &request);
     save_steps_show(ctx->env, TXT_STEP_SENDING, to_kb(zip->size));
     save_steps_show(ctx->env, "%s", TXT_STEP_WAIT);
+    console->set_keep_awake(console->ctx, true);
     retry_perform_unsent(ctx->env, &request, &response);
+    console->set_keep_awake(console->ctx, false);
     send_format_transfer_note(stats, &response, note, sizeof note);
     env_log_note(ctx->env, note);
     api_interpret_put(&response, put);

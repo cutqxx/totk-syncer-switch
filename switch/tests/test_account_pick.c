@@ -78,7 +78,7 @@ static void no_account_with_a_save_gives_no_save_and_asks_nobody(void)
     fake_world_init(&world, NULL, 0);
     fake_console_init(&console, &world);
     console.account_count = 0;
-    CHECK_INT_EQ(account_pick(&world.env, "Pick one", &chosen), PICK_NO_SAVE);
+    CHECK_INT_EQ(account_pick(&world.env, "Pick one", &chosen, NULL), PICK_NO_SAVE);
     CHECK_INT_EQ(world.choose_calls, 0);
 }
 
@@ -89,7 +89,7 @@ static void a_single_account_is_chosen_without_asking(void)
     account_t chosen;
     fake_world_init(&world, NULL, 0);
     fake_console_init(&console, &world);
-    CHECK_INT_EQ(account_pick(&world.env, "Pick one", &chosen), PICK_CHOSEN);
+    CHECK_INT_EQ(account_pick(&world.env, "Pick one", &chosen, NULL), PICK_CHOSEN);
     CHECK_STR_EQ(chosen.name, "Player");
     CHECK_INT_EQ(chosen.uid[0], 0x1111);
     CHECK_INT_EQ(world.choose_calls, 0);
@@ -104,7 +104,7 @@ static void several_accounts_are_offered_and_the_picked_one_is_returned(void)
     fake_console_init(&console, &world);
     set_accounts(&console, 3);
     world.choose_result = 2;
-    CHECK_INT_EQ(account_pick(&world.env, "Pick one", &chosen), PICK_CHOSEN);
+    CHECK_INT_EQ(account_pick(&world.env, "Pick one", &chosen, NULL), PICK_CHOSEN);
     CHECK_INT_EQ(world.choose_calls, 1);
     CHECK_INT_EQ(world.choose_offered, 3);
     CHECK_STR_EQ(chosen.name, "Player2");
@@ -120,7 +120,7 @@ static void backing_out_of_the_list_cancels(void)
     fake_console_init(&console, &world);
     set_accounts(&console, 2);
     world.choose_result = -1;
-    CHECK_INT_EQ(account_pick(&world.env, "Pick one", &chosen), PICK_CANCELLED);
+    CHECK_INT_EQ(account_pick(&world.env, "Pick one", &chosen, NULL), PICK_CANCELLED);
     CHECK_INT_EQ(world.choose_calls, 1);
 }
 
@@ -135,7 +135,7 @@ static void an_index_outside_the_list_counts_as_cancelled(void)
         fake_console_init(&console, &world);
         set_accounts(&console, 2);
         world.choose_result = indexes[i];
-        CHECK_INT_EQ(account_pick(&world.env, "Pick one", &chosen), PICK_CANCELLED);
+        CHECK_INT_EQ(account_pick(&world.env, "Pick one", &chosen, NULL), PICK_CANCELLED);
     }
 }
 
@@ -148,7 +148,7 @@ static void at_most_eight_accounts_are_offered(void)
     fake_console_init(&console, &world);
     set_accounts(&console, ACCOUNT_MAX);
     world.choose_result = ACCOUNT_MAX - 1;
-    CHECK_INT_EQ(account_pick(&world.env, "Pick one", &chosen), PICK_CHOSEN);
+    CHECK_INT_EQ(account_pick(&world.env, "Pick one", &chosen, NULL), PICK_CHOSEN);
     CHECK_INT_EQ(world.choose_offered, ACCOUNT_MAX);
     CHECK_STR_EQ(chosen.name, "Player7");
 }

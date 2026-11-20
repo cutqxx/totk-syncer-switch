@@ -708,8 +708,25 @@ static void the_upload_shows_its_progress_and_keeps_the_console_awake(void)
     fixture_close(&f);
 }
 
+static void a_save_list_that_cannot_be_read_says_so_instead_of_no_save(void)
+{
+    send_fixture_t f;
+    fixture_open_success(&f);
+    f.console.does_list_fail = true;
+    f.console.list_error = 0x2a02;
+
+    run_send(&f);
+
+    CHECK_INT_EQ(f.result.kind, SEND_NO_SAVE_ON_CONSOLE);
+    CHECK_STR_EQ(f.result.message, "Cannot list the saves on this console (error 0x2a02). Nothing was sent");
+    CHECK_INT_EQ(f.console.mount_calls, 0);
+    CHECK_INT_EQ(f.world.net_calls, 0);
+    fixture_close(&f);
+}
+
 void run_send_to_pc_tests(void)
 {
+    RUN_TEST(a_save_list_that_cannot_be_read_says_so_instead_of_no_save);
     RUN_TEST(the_upload_shows_its_progress_and_keeps_the_console_awake);
     RUN_TEST(a_running_game_stops_the_send_before_mounting_or_sending);
     RUN_TEST(a_failed_game_check_is_handled_like_a_running_game_and_shows_the_error_code);

@@ -87,6 +87,8 @@ typedef struct {
     bool is_probe_left_untouched; /* find_game_process writes nothing, like a broken port */
     account_t accounts[ACCOUNT_MAX];
     int account_count;
+    bool does_list_fail;          /* list_accounts_with_save cannot open the save list */
+    uint32_t list_error;
     bool does_mount_succeed;
     uint32_t mount_error;
     char mount_root[256];         /* what a successful mount reports as the root of the save */

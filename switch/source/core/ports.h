@@ -43,8 +43,9 @@ typedef struct {
     void *ctx;
     /* Always fills *out; an out that stays zeroed means "probe failed" and is treated like a running game. */
     void (*find_game_process)(void *ctx, game_process_info_t *out);
-    /* Accounts that own a TotK save, nicknames already ASCII; returns how many were stored (at most max). */
-    int (*list_accounts_with_save)(void *ctx, account_t *out, int max);
+    /* Accounts that own a TotK save, nicknames already ASCII; returns how many were stored (at most max), or -1 when
+       the saves cannot be listed at all (*error_code says why; never reported as "no save"). */
+    int (*list_accounts_with_save)(void *ctx, account_t *out, int max, uint32_t *error_code);
     /* Mounts the account's TotK save read-only and stores its root path ("totk:"); on failure *error_code says why. */
     bool (*mount_save_readonly)(void *ctx, const account_t *account, char *root_out, size_t root_size, uint32_t *error_code);
     void (*unmount_save)(void *ctx);

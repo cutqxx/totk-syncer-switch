@@ -41,9 +41,14 @@ steps_status_t save_steps_check_game(const sync_env_t *env, const char *outcome,
 steps_status_t save_steps_pick_account(const sync_env_t *env, const char *title, const char *outcome, account_t *account,
                                        char *message, size_t message_size)
 {
-    switch (account_pick(env, title, account)) {
+    uint32_t error_code = 0;
+    switch (account_pick(env, title, account, &error_code)) {
     case PICK_CHOSEN: return STEPS_OK;
     case PICK_NO_SAVE: snprintf(message, message_size, "%s", TXT_MSG_NO_SAVE_ON_CONSOLE); return STEPS_NO_SAVE_ON_CONSOLE;
+    case PICK_LIST_FAILED:
+        /* handled like "no save" by every scenario (nothing to read), but the user sees why */
+        snprintf(message, message_size, TXT_MSG_SAVES_UNREADABLE, (unsigned)error_code, outcome);
+        return STEPS_NO_SAVE_ON_CONSOLE;
     default: snprintf(message, message_size, TXT_MSG_CANCELLED, outcome); return STEPS_CANCELLED;
     }
 }

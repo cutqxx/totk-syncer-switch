@@ -96,6 +96,7 @@
 #define TXT_MSG_LEFT_INCOMPLETE "WRITE FAILED: %s. Switch save left as is; backup: %s"
 #define TXT_MSG_RESTORE_FAILED "Restore failed too: %s. Restore %s with JKSV"
 
+#define TXT_MSG_SAVES_UNREADABLE "Cannot list the saves on this console (error 0x%x). %s"
 #define TXT_RESTORE_TITLE "Restore SD backup"
 #define TXT_RESTORE_MENU_TITLE "Choose the SD backup to restore (newest first)"
 #define TXT_ACCOUNT_MENU_RESTORE_TITLE "Choose the account to restore the backup into"

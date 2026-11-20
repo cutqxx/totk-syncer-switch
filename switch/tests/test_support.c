@@ -200,11 +200,15 @@ static void fake_find_game_process(void *ctx, game_process_info_t *out)
     }
 }
 
-static int fake_list_accounts(void *ctx, account_t *out, int max)
+static int fake_list_accounts(void *ctx, account_t *out, int max, uint32_t *error_code)
 {
     fake_console_t *console = ctx;
     int count = console->account_count < max ? console->account_count : max;
     console->list_calls++;
+    if (console->does_list_fail) {
+        *error_code = console->list_error;
+        return -1;
+    }
     for (int i = 0; i < count; i++) {
         out[i] = console->accounts[i];
     }

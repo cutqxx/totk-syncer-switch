@@ -294,7 +294,7 @@ public sealed class SaveReceiverTests : IAsyncLifetime
 
         var result = await ReceiveAsync(new Body(ValidZip).Request());
 
-        Assert.Equal(new ReceiveResult.Failed(SaveReceiver.SeveralSaves), result);
+        Assert.IsType<ReceiveResult.SeveralSaves>(result);
         Assert.Equal(before, TreeSnapshot.Capture(_rig.GameDir));
     }
 
@@ -398,14 +398,14 @@ public sealed class SaveReceiverTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Unreadable_save_makes_the_backup_fail_and_the_save_stays_exactly_as_it_was()
+    public async Task Unreadable_save_is_reported_as_unreadable_and_the_save_stays_exactly_as_it_was()
     {
         using var locked = new FileStream(Path.Combine(_rig.SaveDir, "option.sav"), FileMode.Open, FileAccess.Read, FileShare.None);
 
         var result = await ReceiveAsync(new Body(ValidZip).Request());
 
         var failed = Assert.IsType<ReceiveResult.Failed>(result);
-        Assert.StartsWith("backup failed, PC save not changed: ", failed.Reason);
+        Assert.StartsWith("couldn't read the PC save, it was not changed: ", failed.Reason);
         Assert.Equal(0, _rig.Ops.CountOf(FileOp.MoveDirectory));
         Assert.False(HasBackupsFolderContent());
     }

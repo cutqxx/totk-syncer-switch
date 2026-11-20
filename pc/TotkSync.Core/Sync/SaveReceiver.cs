@@ -37,7 +37,7 @@ public sealed class SaveReceiver(
         using (lease)
         {
             recovery?.RunHoldingGate();
-            return await ReceiveHoldingGateAsync(request, ct);
+            return LookUpSaveDir().Refusal ?? await ReceiveHoldingGateAsync(request, ct);
         }
     }
 
@@ -51,7 +51,7 @@ public sealed class SaveReceiver(
         {
             return new ReceiveResult.TooLarge();
         }
-        return game.IsRunning() ? new ReceiveResult.GameRunning() : LookUpSaveDir().Refusal;
+        return game.IsRunning() ? new ReceiveResult.GameRunning() : null;
     }
 
     private async Task<ReceiveResult> ReceiveHoldingGateAsync(PushRequest request, CancellationToken ct)
@@ -114,7 +114,7 @@ public sealed class SaveReceiver(
         {
             return new ReceiveResult.Conflict(current.Modified, lastSync?.At);
         }
-        return BackupAndReplace(saveDir, zip);
+        return BackupAndReplace(saveDir, zip, incoming);
     }
 
     private static SaveSnapshot? TryCapture(string saveDir, out ReceiveResult.Failed? failure)
@@ -126,7 +126,7 @@ public sealed class SaveReceiver(
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            failure = new ReceiveResult.Failed($"backup failed, PC save not changed: {error.Message}");
+            failure = new ReceiveResult.Failed($"couldn't read the PC save, it was not changed: {error.Message}");
             return null;
         }
     }
@@ -156,7 +156,7 @@ public sealed class SaveReceiver(
         }
     }
 
-    private ReceiveResult BackupAndReplace(string saveDir, ValidatedSaveZip zip)
+    private ReceiveResult BackupAndReplace(string saveDir, ValidatedSaveZip zip, string fingerprint)
     {
         BackupFile backup;
         try
@@ -167,16 +167,16 @@ public sealed class SaveReceiver(
         {
             return new ReceiveResult.Failed($"backup failed, PC save not changed: {error.Message}");
         }
-        return ReplaceReportingFailure(saveDir, zip, backup);
+        return ReplaceReportingFailure(saveDir, zip, fingerprint, backup);
     }
 
-    private ReceiveResult ReplaceReportingFailure(string saveDir, ValidatedSaveZip zip, BackupFile backup)
+    private ReceiveResult ReplaceReportingFailure(string saveDir, ValidatedSaveZip zip, string fingerprint, BackupFile backup)
     {
         try
         {
             return replacer.Replace(saveDir, zip) switch
             {
-                ReplaceResult.Replaced => RecordReplaced(zip, backup),
+                ReplaceResult.Replaced => RecordReplaced(fingerprint, backup),
                 ReplaceResult.GameRunning => new ReceiveResult.GameRunning(),
                 ReplaceResult.Failed failed => new ReceiveResult.Failed($"{failed.Reason}; the backup is {backup.Name}"),
                 var other => throw new InvalidOperationException($"Unknown replace result {other}"),
@@ -188,9 +188,8 @@ public sealed class SaveReceiver(
         }
     }
 
-    private ReceiveResult RecordReplaced(ValidatedSaveZip zip, BackupFile backup)
+    private ReceiveResult RecordReplaced(string fingerprint, BackupFile backup)
     {
-        var fingerprint = Fingerprint.OfZip(zip);
         var result = RecordSync(
             fingerprint,
             () => new ReceiveResult.Replaced(backup.Name, fingerprint),
@@ -205,7 +204,7 @@ public sealed class SaveReceiver(
         return lookup switch
         {
             { Dir: { } dir } => new SaveDirRefusal(dir, null),
-            { HasSeveral: true } => new SaveDirRefusal(null, new ReceiveResult.Failed(SeveralSaves)),
+            { HasSeveral: true } => new SaveDirRefusal(null, new ReceiveResult.SeveralSaves()),
             _ => new SaveDirRefusal(null, new ReceiveResult.NoSave()),
         };
     }

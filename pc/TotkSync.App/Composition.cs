@@ -87,11 +87,16 @@ public static class Composition
             provider.GetRequiredService<TimeProvider>()));
         services.AddSingleton<MirrorReplacer>();
         services.AddSingleton<LeftoverRecovery>();
-        services.AddSingleton(provider => new PendingRecovery(
-            provider.GetRequiredService<IGameProcess>(),
-            provider.GetRequiredService<TransferGate>(),
-            () => RecoverLeftovers(provider),
-            notes => RecoveryLog.Append(provider.GetRequiredService<AppDataPaths>().ErrorLogFile, notes)));
+        services.AddSingleton(provider =>
+        {
+            var recovery = new PendingRecovery(
+                provider.GetRequiredService<IGameProcess>(),
+                provider.GetRequiredService<TransferGate>(),
+                () => RecoverLeftovers(provider),
+                notes => RecoveryLog.Append(provider.GetRequiredService<AppDataPaths>().ErrorLogFile, notes));
+            provider.GetRequiredService<SettingsSession>().Changed += recovery.Rearm;
+            return recovery;
+        });
         services.AddSingleton<SaveReceiver>();
         services.AddSingleton<SaveSender>();
         services.AddSingleton<BackupRestorer>();
@@ -108,7 +113,7 @@ public static class Composition
         }
         catch (Exception failure)
         {
-            return [$"Startup recovery failed: {failure.Message}"];
+            return [$"Couldn't recover an interrupted save replace: {failure.Message}"];
         }
     }
 

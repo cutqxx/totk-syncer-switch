@@ -106,7 +106,10 @@ public sealed class GameWatcher(
             {
                 return;
             }
-            recovery?.RunHoldingGate();
+            if (recovery is not null)
+            {
+                await Task.Run(recovery.RunHoldingGate, CancellationToken.None);
+            }
             await cache.RefreshAsync();
         }
         if (cache.Current is SaveStatus.Found { Sync: SyncStatus.PcHasNewProgress })

@@ -20,6 +20,9 @@ public abstract record ReceiveResult
 
     public sealed record NoSave : ReceiveResult;
 
+    /// <summary>More than one save folder: the user must choose one in Settings. Nothing was read or written.</summary>
+    public sealed record SeveralSaves : ReceiveResult;
+
     public sealed record GameRunning : ReceiveResult;
 
     public sealed record Busy : ReceiveResult;

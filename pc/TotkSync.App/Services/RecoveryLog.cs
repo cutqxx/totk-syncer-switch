@@ -4,7 +4,7 @@ namespace TotkSync.App.Services;
 
 public static class RecoveryLog
 {
-    public static void Append(string logPath, IReadOnlyList<string> notes, string title = "Startup recovery")
+    public static void Append(string logPath, IReadOnlyList<string> notes, string title = "Leftover recovery")
     {
         if (notes.Count == 0)
         {

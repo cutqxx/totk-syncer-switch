@@ -146,9 +146,11 @@ public sealed class PolishFollowupTests : IDisposable
         var refreshed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         cache.Changed += () => refreshed.TrySetResult();
 
+        var gateWaits = new Signal();
+        _gate.WaitStarted += gateWaits.Raise;
         Assert.True(_gate.TryEnter(out var lease));
         Assert.Null(await session.SetGameDirAsync(gameDir));
-        await Task.Delay(200); /* give a gate-ignoring refresh the chance to happen */
+        await gateWaits.WaitForAsync(1); /* the refresh queued behind the transfer instead of reading now */
         Assert.False(refreshed.Task.IsCompleted);
         lease.Dispose();
 

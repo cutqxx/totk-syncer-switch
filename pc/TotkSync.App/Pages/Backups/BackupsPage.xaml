@@ -1,7 +1,7 @@
 <Page x:Class="TotkSync.App.Pages.Backups.BackupsPage"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-      xmlns:backups="clr-namespace:TotkSync.App.Pages.Backups"
+      xmlns:backups="clr-namespace:TotkSync.App.Pages.Backups;assembly=TotkSync.Presentation"
       xmlns:controls="clr-namespace:TotkSync.App.Controls"
       xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
     <controls:PageFrame Title="Backups">

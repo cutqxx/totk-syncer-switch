@@ -15,5 +15,6 @@
   <ItemGroup>
     <ProjectReference Include="..\TotkSync.Core\TotkSync.Core.csproj" />
     <ProjectReference Include="..\TotkSync.Server\TotkSync.Server.csproj" />
+    <ProjectReference Include="..\TotkSync.Presentation\TotkSync.Presentation.csproj" />
   </ItemGroup>
 </Project>

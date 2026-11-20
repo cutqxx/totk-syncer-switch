@@ -101,10 +101,12 @@ public class GameLaunchTests
     {
         var launcher = NewLauncher();
         _gate.TryEnter(out var lease);
+        var gateWaits = new Signal();
+        _gate.WaitStarted += gateWaits.Raise;
 
         var play = launcher.PlayAsync(GameDir, CancellationToken.None);
-        await WaitUntilAsync(() => launcher.Phase == LaunchPhase.WaitingForSaveTransfer);
-        await Task.Delay(100);
+        await gateWaits.WaitForAsync(1); /* blocked in the gate: it cannot start the game from here */
+        Assert.Equal(LaunchPhase.WaitingForSaveTransfer, launcher.Phase);
         var startedWhileWriting = _started.Count;
         lease.Dispose();
         var result = await play;

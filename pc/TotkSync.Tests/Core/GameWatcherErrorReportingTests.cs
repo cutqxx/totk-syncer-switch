@@ -30,26 +30,18 @@ public class GameWatcherErrorReportingTests : IDisposable
         var rig = await StatusRig.CreateAsync(_temp.Path, withSave: true);
         var time = new FakeTimeProvider();
         using var watcher = new GameWatcher(game, _gate, rig.Cache, time, error => _errors.Add(error.Message));
+        var ticks = new Signal();
+        watcher.TickFinished += ticks.Raise;
         var loop = watcher.Start();
         for (var poll = 1; poll <= polls; poll++)
         {
-            await WaitForCallsAsync(game, poll);
+            await ticks.WaitForAsync(poll);
             time.Advance(GameWatcher.PollInterval);
         }
-        await WaitForCallsAsync(game, polls + 1);
+        await ticks.WaitForAsync(polls + 1);
         watcher.Dispose();
         await loop;
-    }
-
-    private static async Task WaitForCallsAsync(ScriptedGame game, int calls)
-    {
-        var deadline = DateTime.UtcNow.AddSeconds(10);
-        while (game.Calls < calls && DateTime.UtcNow < deadline)
-        {
-            await Task.Delay(10);
-        }
-        Assert.True(game.Calls >= calls, "poll did not happen in time");
-        await Task.Delay(30);
+        Assert.Equal(polls + 1, game.Calls);
     }
 
     [Fact]
@@ -83,13 +75,17 @@ public class GameWatcherErrorReportingTests : IDisposable
         var time = new FakeTimeProvider();
         using var cts = new CancellationTokenSource();
         var watcher = new GameWatcher(rig.Game, _gate, rig.Cache, time, error => _errors.Add(error.Message));
+        var ticks = new Signal();
+        var gateWaits = new Signal();
+        watcher.TickFinished += ticks.Raise;
+        _gate.WaitStarted += gateWaits.Raise;
         rig.Game.Running = true;
         var loop = watcher.RunAsync(cts.Token);
-        await Task.Delay(100);
+        await ticks.WaitForAsync(1);
         _gate.TryEnter(out var write);
         rig.Game.Running = false;
         time.Advance(GameWatcher.PollInterval);
-        await Task.Delay(100);
+        await gateWaits.WaitForAsync(1); /* the second tick now waits for the gate */
 
         cts.Cancel();
         await loop;

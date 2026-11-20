@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- What the WPF pages show, worked out without WPF: presenters, row and card models, the recovery log.
+       Plain net10.0, so TotkSync.Tests can test it directly. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>TotkSync.App</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\TotkSync.Core\TotkSync.Core.csproj" />
+  </ItemGroup>
+</Project>

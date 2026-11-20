@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using TotkSync.App.Services;
 using TotkSync.Core.Game;
+using TotkSync.Core.Recomp;
 using TotkSync.Core.Settings;
 using TotkSync.Core.Status;
 
@@ -13,6 +14,7 @@ public sealed partial class PlayCardViewModel : ObservableObject
     private readonly GameWatcher _watcher;
     private readonly SettingsSession _settings;
     private readonly SaveStatusCache _cache;
+    private readonly RecompUpdater _updater;
     private readonly UiThread _ui;
 
     public PlayCardViewModel(
@@ -20,14 +22,17 @@ public sealed partial class PlayCardViewModel : ObservableObject
         GameWatcher watcher,
         SettingsSession settings,
         SaveStatusCache cache,
+        RecompUpdater updater,
         UiThread ui)
     {
         _launcher = launcher;
         _watcher = watcher;
         _settings = settings;
         _cache = cache;
+        _updater = updater;
         _ui = ui;
         Card = Present();
+        Update = PresentUpdate();
         LaunchError = "";
         IsGameRunning = watcher.IsRunning;
         _cache.Changed += () => _ui.Post(Refresh);
@@ -35,6 +40,11 @@ public sealed partial class PlayCardViewModel : ObservableObject
         _launcher.PhaseChanged += _ => _ui.Post(Refresh);
         _watcher.RunningChanged += OnRunningChanged;
         _watcher.PcSaveHasNewProgress += () => _ui.Post(() => HasNewProgress = true);
+        _updater.Changed += () => _ui.Post(() =>
+        {
+            Update = PresentUpdate();
+            Refresh();
+        });
     }
 
     public string NewProgressMessage => GameMessages.PcSaveHasNewProgress;
@@ -43,6 +53,9 @@ public sealed partial class PlayCardViewModel : ObservableObject
 
     [ObservableProperty]
     public partial PlayCardModel Card { get; set; }
+
+    [ObservableProperty]
+    public partial UpdateButtonModel Update { get; set; }
 
     [ObservableProperty]
     public partial bool IsGameRunning { get; set; }
@@ -77,7 +90,15 @@ public sealed partial class PlayCardViewModel : ObservableObject
         await _watcher.TickAsync(CancellationToken.None);
     }
 
+    [RelayCommand]
+    private Task UpdateRecompAsync() => _updater.UpdateAsync();
+
+    [RelayCommand]
+    private void CancelUpdate() => _updater.Cancel();
+
     partial void OnLaunchErrorChanged(string value) => OnPropertyChanged(nameof(HasLaunchError));
+
+    private UpdateButtonModel PresentUpdate() => UpdateButtonPresenter.From(_updater.Status, _updater.LastError);
 
     private void OnRunningChanged(bool isRunning)
     {
@@ -95,7 +116,7 @@ public sealed partial class PlayCardViewModel : ObservableObject
     {
         var status = _cache.Current;
         var isConfigured = status is not null and not SaveStatus.NotConfigured;
-        var inputs = new PlayInputs(isConfigured, status is SaveStatus.NotFound, _watcher.IsRunning, _launcher.Phase);
+        var inputs = new PlayInputs(isConfigured, status is SaveStatus.NotFound, _watcher.IsRunning, _launcher.Phase, _updater.IsInstallerRunning);
         return PlayCardPresenter.From(inputs);
     }
 }

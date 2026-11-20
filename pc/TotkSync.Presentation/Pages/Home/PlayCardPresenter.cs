@@ -2,7 +2,7 @@ using TotkSync.Core.Game;
 
 namespace TotkSync.App.Pages.Home;
 
-public sealed record PlayInputs(bool IsConfigured, bool IsSaveMissing, bool IsGameRunning, LaunchPhase Phase);
+public sealed record PlayInputs(bool IsConfigured, bool IsSaveMissing, bool IsGameRunning, LaunchPhase Phase, bool IsInstallerRunning = false);
 
 public static class PlayCardPresenter
 {
@@ -15,6 +15,10 @@ public static class PlayCardPresenter
         if (inputs.Phase == LaunchPhase.Starting)
         {
             return new PlayCardModel("Starting…", PlayIcon.Spinner, false, "");
+        }
+        if (inputs.IsInstallerRunning)
+        {
+            return new PlayCardModel("Installing update…", PlayIcon.Spinner, false, "Play is available again when the installer closes.");
         }
         if (inputs.IsGameRunning)
         {

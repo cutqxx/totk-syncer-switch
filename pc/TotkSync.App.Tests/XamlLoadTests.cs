@@ -66,6 +66,33 @@ public sealed class XamlLoadTests
         });
     }
 
+    [Fact]
+    public void The_play_card_has_the_recomp_update_button_wired_to_its_command()
+    {
+        WpfApp.Run(() =>
+        {
+            var page = WpfApp.Services.GetRequiredService<HomePage>();
+            var playCard = WpfApp.Services.GetRequiredService<PlayCardViewModel>();
+            var window = new Window { Content = page, Width = 1200, Height = 800, ShowInTaskbar = false, WindowStyle = WindowStyle.None };
+            try
+            {
+                window.Measure(new Size(1200, 800));
+                window.Arrange(new Rect(0, 0, 1200, 800));
+                window.UpdateLayout();
+
+                var button = FindAll<Wpf.Ui.Controls.Button>(page).Single(b => b.Name == "UpdateButton");
+                Assert.Same(playCard.UpdateRecompCommand, button.Command);
+                Assert.Equal("Checking for updates…", button.Content);
+                Assert.False(button.IsEnabled);
+            }
+            finally
+            {
+                window.Content = null;
+                window.Close();
+            }
+        });
+    }
+
     private static IEnumerable<T> FindAll<T>(DependencyObject root)
         where T : DependencyObject
     {

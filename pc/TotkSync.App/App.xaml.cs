@@ -54,6 +54,7 @@ public partial class App : Application
         await services.GetRequiredService<SaveStatusCache>().RefreshAsync();
         await services.GetRequiredService<ServerHost>().StartAsync();
         _ = services.GetRequiredService<GameWatcher>().Start();
+        services.GetRequiredService<TotkSync.Core.Recomp.RecompUpdater>().Start();
         await activityLoad;
     }
 

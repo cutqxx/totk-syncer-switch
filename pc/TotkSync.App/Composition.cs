@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Net;
+using System.Net.Http;
 using Microsoft.Extensions.DependencyInjection;
 using TotkSync.App.Pages.Activity;
 using TotkSync.App.Pages.Backups;
@@ -13,6 +14,7 @@ using TotkSync.Core.Replace;
 using TotkSync.Core.Saves;
 using TotkSync.Core.Settings;
 using TotkSync.Core.Pairing;
+using TotkSync.Core.Recomp;
 using TotkSync.Core.Status;
 using TotkSync.Server;
 using TotkSync.Core.Sync;
@@ -100,6 +102,20 @@ public static class Composition
         services.AddSingleton<SaveReceiver>();
         services.AddSingleton<SaveSender>();
         services.AddSingleton<BackupRestorer>();
+        AddRecompUpdate(services, paths);
+    }
+
+    /// <summary>The recomp update button: GitHub answers in seconds, the 160 MB download may take as long as it needs.</summary>
+    private static void AddRecompUpdate(IServiceCollection services, AppDataPaths paths)
+    {
+        services.AddSingleton(provider => new RecompUpdater(
+            provider.GetRequiredService<SettingsSession>(),
+            provider.GetRequiredService<IGameProcess>(),
+            new GitHubReleaseSource(new HttpClient { Timeout = TimeSpan.FromSeconds(30) }),
+            new HttpFileDownloader(new HttpClient { Timeout = Timeout.InfiniteTimeSpan }),
+            new ProcessInstallerRunner(),
+            paths.RecompDir,
+            provider.GetRequiredService<TimeProvider>()));
     }
 
     private static IReadOnlyList<string> RecoverLeftovers(IServiceProvider provider)

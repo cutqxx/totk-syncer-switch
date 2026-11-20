@@ -53,6 +53,47 @@
                            Text="{Binding Card.Caption}"
                            TextWrapping="Wrap"
                            Visibility="{Binding Card.HasCaption, Converter={StaticResource BoolToVisibility}}" />
+
+                <ui:Button x:Name="UpdateButton"
+                           Margin="{StaticResource Space.TopS}"
+                           HorizontalAlignment="Stretch"
+                           Appearance="Secondary"
+                           AutomationProperties.HelpText="{Binding Update.ToolTip}"
+                           Command="{Binding UpdateRecompCommand}"
+                           Content="{Binding Update.Label}"
+                           Icon="{ui:SymbolIcon ArrowDownload24}"
+                           IsEnabled="{Binding Update.IsEnabled}"
+                           ToolTipService.ShowOnDisabled="True">
+                    <ui:Button.ToolTip>
+                        <ToolTip Content="{Binding Update.ToolTip}"
+                                 Visibility="{Binding Update.HasToolTip, Converter={StaticResource BoolToVisibility}}" />
+                    </ui:Button.ToolTip>
+                </ui:Button>
+                <StackPanel Margin="{StaticResource Space.TopXS}"
+                            MaxWidth="280"
+                            Visibility="{Binding Update.IsProgressVisible, Converter={StaticResource BoolToVisibility}}">
+                    <ProgressBar Height="4"
+                                 AutomationProperties.Name="Update download"
+                                 Maximum="100"
+                                 Value="{Binding Update.Percent, Mode=OneWay}" />
+                    <DockPanel Margin="{StaticResource Space.TopXS}">
+                        <ui:Button Appearance="Transparent"
+                                   Command="{Binding CancelUpdateCommand}"
+                                   Content="Cancel"
+                                   DockPanel.Dock="Right" />
+                        <TextBlock VerticalAlignment="Center"
+                                   AutomationProperties.LiveSetting="Polite"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                   Text="{Binding Update.ProgressText}" />
+                    </DockPanel>
+                </StackPanel>
+                <TextBlock Margin="{StaticResource Space.TopXS}"
+                           MaxWidth="280"
+                           AutomationProperties.LiveSetting="Assertive"
+                           Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                           Text="{Binding Update.Error}"
+                           TextWrapping="Wrap"
+                           Visibility="{Binding Update.HasError, Converter={StaticResource BoolToVisibility}}" />
             </StackPanel>
         </Grid>
     </ui:Card>

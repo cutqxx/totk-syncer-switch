@@ -28,6 +28,13 @@
                         Severity="Warning"
                         Title="Couldn't list the backups" />
 
+            <ui:InfoBar Margin="{StaticResource Space.TopM}"
+                        IsClosable="True"
+                        IsOpen="{Binding IsRestoreOutcomeOpen, Mode=TwoWay}"
+                        Message="{Binding RestoreMessage}"
+                        Severity="{Binding RestoreSeverity}"
+                        Title="{Binding RestoreTitle}" />
+
             <controls:EmptyState Title="No backups yet"
                                  Body="A backup of your PC save is made automatically before the Switch replaces it."
                                  Symbol="Archive24"
@@ -58,6 +65,18 @@
                             <GridViewColumn.CellTemplate>
                                 <DataTemplate DataType="{x:Type backups:BackupRowModel}">
                                     <TextBlock Text="{Binding SizeText}" />
+                                </DataTemplate>
+                            </GridViewColumn.CellTemplate>
+                        </GridViewColumn>
+                        <GridViewColumn Width="130" Header="">
+                            <GridViewColumn.CellTemplate>
+                                <DataTemplate DataType="{x:Type backups:BackupRowModel}">
+                                    <ui:Button Appearance="Secondary"
+                                               AutomationProperties.Name="{Binding RestoreAutomationName}"
+                                               Command="{Binding DataContext.RestoreCommand, RelativeSource={RelativeSource AncestorType=ListView}}"
+                                               CommandParameter="{Binding}"
+                                               Content="Restore"
+                                               Icon="{ui:SymbolIcon ArrowUndo24}" />
                                 </DataTemplate>
                             </GridViewColumn.CellTemplate>
                         </GridViewColumn>

@@ -30,6 +30,7 @@ public sealed class ReceiverRig : IDisposable
         Replacer = new MirrorReplacer(Ops, Game, SwapRetry.None);
         Receiver = new SaveReceiver(Settings, Game, Gate, Cache, Backups, Replacer, SyncState, Time);
         Sender = new SaveSender(Settings, Game, Gate, Cache, SyncState, Time);
+        Restorer = new BackupRestorer(Settings, Game, Gate, Cache, Backups, Replacer);
     }
 
     public TempDir Temp { get; }
@@ -65,6 +66,8 @@ public sealed class ReceiverRig : IDisposable
     public SaveReceiver Receiver { get; }
 
     public SaveSender Sender { get; }
+
+    public BackupRestorer Restorer { get; }
 
     public LeftoverRecovery RealRecovery() => RecoveryWith(new FileOps());
 

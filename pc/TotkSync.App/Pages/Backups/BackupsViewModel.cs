@@ -6,12 +6,19 @@ using TotkSync.App.Services;
 using TotkSync.Core.Backups;
 using TotkSync.Core.Settings;
 using TotkSync.Core.Status;
+using TotkSync.Core.Sync;
+using Wpf.Ui;
+using Wpf.Ui.Controls;
+using Wpf.Ui.Extensions;
 
 namespace TotkSync.App.Pages.Backups;
 
 public sealed partial class BackupsViewModel : ObservableObject
 {
     private readonly BackupStore _store;
+    private readonly BackupRestorer _restorer;
+    private readonly IContentDialogService _dialogs;
+    private readonly Toast _toast;
     private readonly SettingsSession _settings;
     private readonly AppDataPaths _paths;
     private readonly ShellOpener _shell;
@@ -19,6 +26,9 @@ public sealed partial class BackupsViewModel : ObservableObject
 
     public BackupsViewModel(
         BackupStore store,
+        BackupRestorer restorer,
+        IContentDialogService dialogs,
+        Toast toast,
         SettingsSession settings,
         AppDataPaths paths,
         ShellOpener shell,
@@ -26,13 +36,23 @@ public sealed partial class BackupsViewModel : ObservableObject
         UiThread ui)
     {
         _store = store;
+        _restorer = restorer;
+        _dialogs = dialogs;
+        _toast = toast;
         _settings = settings;
         _paths = paths;
         _shell = shell;
         _ui = ui;
         Rows = [];
+        Rows.CollectionChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(HasRows));
+            OnPropertyChanged(nameof(IsEmpty));
+        };
         ListError = "";
         OpenFolderError = "";
+        RestoreTitle = "";
+        RestoreMessage = "";
         KeepingText = BackupPresenter.KeepingText(settings.Current.KeepBackups);
         cache.Changed += () => _ui.Post(() => _ = RefreshAsync());
         settings.Changed += () => _ui.Post(() => KeepingText = BackupPresenter.KeepingText(_settings.Current.KeepBackups));
@@ -66,6 +86,18 @@ public sealed partial class BackupsViewModel : ObservableObject
     [ObservableProperty]
     public partial string KeepingText { get; set; }
 
+    [ObservableProperty]
+    public partial bool IsRestoreOutcomeOpen { get; set; }
+
+    [ObservableProperty]
+    public partial string RestoreTitle { get; set; }
+
+    [ObservableProperty]
+    public partial string RestoreMessage { get; set; }
+
+    [ObservableProperty]
+    public partial InfoBarSeverity RestoreSeverity { get; set; }
+
     public async Task RefreshAsync()
     {
         IsLoading = true;
@@ -81,13 +113,55 @@ public sealed partial class BackupsViewModel : ObservableObject
             ListError = $"Couldn't read the backups folder: {error.Message}";
         }
         IsLoading = false;
-        OnPropertyChanged(nameof(IsEmpty));
-        OnPropertyChanged(nameof(HasRows));
     }
 
     [RelayCommand]
     private async Task OpenFolderAsync()
     {
         OpenFolderError = await _shell.OpenFolderAsync(_paths.BackupsDir) ?? "";
+    }
+
+    /// <summary>One restore at a time: the command stays disabled until the running one ends.</summary>
+    [RelayCommand]
+    private async Task RestoreAsync(BackupRowModel? row)
+    {
+        if (row is null || !await ConfirmAsync(row))
+        {
+            return;
+        }
+        IsRestoreOutcomeOpen = false;
+        var outcome = BackupPresenter.Outcome(await _restorer.RestoreAsync(row.FileName), row);
+        RestoreTitle = outcome.Title;
+        RestoreMessage = outcome.Message;
+        RestoreSeverity = SeverityOf(outcome.Kind);
+        IsRestoreOutcomeOpen = true;
+        if (outcome.Kind == RestoreOutcomeKind.Success)
+        {
+            _toast.Show(outcome.Title);
+        }
+        await RefreshAsync();
+    }
+
+    private async Task<bool> ConfirmAsync(BackupRowModel row)
+    {
+        var answer = await _dialogs.ShowSimpleDialogAsync(new SimpleContentDialogCreateOptions
+        {
+            Title = BackupPresenter.ConfirmTitle,
+            Content = BackupPresenter.ConfirmText(row),
+            PrimaryButtonText = BackupPresenter.ConfirmButton,
+            CloseButtonText = "Cancel",
+        });
+        return answer == ContentDialogResult.Primary;
+    }
+
+    private static InfoBarSeverity SeverityOf(RestoreOutcomeKind kind)
+    {
+        return kind switch
+        {
+            RestoreOutcomeKind.Success => InfoBarSeverity.Success,
+            RestoreOutcomeKind.Informational => InfoBarSeverity.Informational,
+            RestoreOutcomeKind.Warning => InfoBarSeverity.Warning,
+            _ => InfoBarSeverity.Error,
+        };
     }
 }

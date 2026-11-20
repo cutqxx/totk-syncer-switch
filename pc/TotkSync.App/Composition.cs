@@ -94,6 +94,7 @@ public static class Composition
             notes => RecoveryLog.Append(provider.GetRequiredService<AppDataPaths>().ErrorLogFile, notes)));
         services.AddSingleton<SaveReceiver>();
         services.AddSingleton<SaveSender>();
+        services.AddSingleton<BackupRestorer>();
     }
 
     private static IReadOnlyList<string> RecoverLeftovers(IServiceProvider provider)

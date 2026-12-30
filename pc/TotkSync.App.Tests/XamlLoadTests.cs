@@ -6,7 +6,9 @@ using TotkSync.App.Pages.Backups;
 using TotkSync.App.Pages.Home;
 using TotkSync.App.Pages.Settings;
 using TotkSync.App.Services;
+using TotkSync.Core.LauncherUpdate;
 using TotkSync.Core.Pairing;
+using TotkSync.Core.Recomp;
 using Wpf.Ui.Controls;
 
 namespace TotkSync.App.Tests;
@@ -92,6 +94,39 @@ public sealed class XamlLoadTests
             }
             finally
             {
+                window.Content = null;
+                window.Close();
+            }
+        });
+    }
+
+    [Fact]
+    public void The_home_page_offers_a_launcher_update_with_a_button_wired_to_its_command()
+    {
+        WpfApp.Run(() =>
+        {
+            var page = WpfApp.Services.GetRequiredService<HomePage>();
+            var update = WpfApp.Services.GetRequiredService<LauncherUpdateViewModel>();
+            var before = update.Model;
+            var window = new Window { Content = page, Width = 1200, Height = 800, ShowInTaskbar = false, WindowStyle = WindowStyle.None };
+            try
+            {
+                window.Measure(new Size(1200, 800));
+                window.Arrange(new Rect(0, 0, 1200, 800));
+                window.UpdateLayout();
+                Assert.DoesNotContain(FindAll<Wpf.Ui.Controls.Button>(page), b => b.Name == "UpdateLauncherButton" && b.ActualHeight > 0);
+
+                update.Model = LauncherUpdatePresenter.From(
+                    new LauncherUpdateStatus.Available(new LauncherRelease(new RecompVersion(1, 0, 6), 100, "")), "");
+                window.UpdateLayout();
+
+                var button = FindAll<Wpf.Ui.Controls.Button>(page).Single(b => b.Name == "UpdateLauncherButton");
+                Assert.True(button.ActualHeight > 0);
+                Assert.Same(update.UpdateCommand, button.Command);
+            }
+            finally
+            {
+                update.Model = before;
                 window.Content = null;
                 window.Close();
             }

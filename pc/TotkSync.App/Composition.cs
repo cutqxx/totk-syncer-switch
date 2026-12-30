@@ -10,6 +10,7 @@ using TotkSync.App.Services;
 using TotkSync.Core.Activity;
 using TotkSync.Core.Backups;
 using TotkSync.Core.Game;
+using TotkSync.Core.LauncherUpdate;
 using TotkSync.Core.Replace;
 using TotkSync.Core.Saves;
 using TotkSync.Core.Settings;
@@ -103,6 +104,7 @@ public static class Composition
         services.AddSingleton<SaveSender>();
         services.AddSingleton<BackupRestorer>();
         AddRecompUpdate(services, paths);
+        AddLauncherUpdate(services, paths);
     }
 
     /// <summary>The recomp update button: GitHub answers in seconds, the 160 MB download may take as long as it needs.</summary>
@@ -115,6 +117,21 @@ public static class Composition
             new HttpFileDownloader(new HttpClient { Timeout = Timeout.InfiniteTimeSpan }),
             new ProcessInstallerRunner(),
             paths.RecompDir,
+            provider.GetRequiredService<TimeProvider>()));
+    }
+
+    private static void AddLauncherUpdate(IServiceCollection services, AppDataPaths paths)
+    {
+        services.AddSingleton(new LauncherUpdateStore(paths.UpdatesDir));
+        services.AddSingleton<ILauncherProcesses, LauncherProcesses>();
+        services.AddSingleton<LauncherHandover>();
+        services.AddSingleton(provider => new LauncherUpdater(
+            AppVersion.Number,
+            Environment.ProcessPath!,
+            provider.GetRequiredService<IGameProcess>(),
+            new GitHubLauncherReleases(new HttpClient { Timeout = TimeSpan.FromSeconds(30) }),
+            new HttpFileDownloader(new HttpClient { Timeout = Timeout.InfiniteTimeSpan }),
+            provider.GetRequiredService<LauncherUpdateStore>(),
             provider.GetRequiredService<TimeProvider>()));
     }
 
@@ -156,6 +173,7 @@ public static class Composition
         services.AddSingleton<NoContactWatch>();
         services.AddSingleton<ServerCardViewModel>();
         services.AddSingleton<PlayCardViewModel>();
+        services.AddSingleton<LauncherUpdateViewModel>();
         services.AddSingleton<HomeViewModel>();
         services.AddSingleton<HomePage>();
         services.AddSingleton<SettingsViewModel>();

@@ -1,7 +1,7 @@
-using System.Reflection;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using TotkSync.App.Appearance;
+using TotkSync.App.Pages.Home;
 using TotkSync.App.Services;
 using TotkSync.Core.Settings;
 using TotkSync.Core.Status;
@@ -26,7 +26,8 @@ public sealed partial class SettingsViewModel : ObservableObject
         FolderPicker picker,
         ShellOpener shell,
         AppDataPaths paths,
-        ServerHost server)
+        ServerHost server,
+        LauncherUpdateViewModel launcherUpdate)
     {
         _settings = settings;
         _cache = cache;
@@ -34,6 +35,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         _shell = shell;
         _paths = paths;
         _server = server;
+        LauncherUpdate = launcherUpdate;
         GameFolderError = "";
         SaveFolderError = "";
         DataFolderError = "";
@@ -46,6 +48,8 @@ public sealed partial class SettingsViewModel : ObservableObject
         _cache.Changed += Refresh;
         _settings.AppearanceChanged += RefreshAppearance;
     }
+
+    public LauncherUpdateViewModel LauncherUpdate { get; }
 
     public IReadOnlyList<SkyOption> SkyOptions => SkyChoice.Options;
 
@@ -79,7 +83,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty]
     public partial string AppearanceError { get; set; }
 
-    public string AboutTitle { get; } = AboutPresenter.Title(InformationalVersion());
+    public string AboutTitle { get; } = AboutPresenter.Title(AppVersion.Informational);
 
     public string DataFolderText => $"Data folder: {_paths.Root} (settings, activity log, backups)";
 
@@ -204,7 +208,4 @@ public sealed partial class SettingsViewModel : ObservableObject
             ? (int)number
             : InvalidNumber;
     }
-
-    private static string? InformationalVersion() =>
-        Assembly.GetExecutingAssembly().GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
 }

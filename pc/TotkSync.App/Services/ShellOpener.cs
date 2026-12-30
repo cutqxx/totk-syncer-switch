@@ -30,6 +30,18 @@ public sealed class ShellOpener
         });
     }
 
+    public void OpenWebPage(Uri page)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(page.AbsoluteUri) { UseShellExecute = true })?.Dispose();
+        }
+        catch (Win32Exception)
+        {
+            // No browser is set up; nothing else in the launcher depends on the page.
+        }
+    }
+
     public string? OpenNetworkSettings()
     {
         try

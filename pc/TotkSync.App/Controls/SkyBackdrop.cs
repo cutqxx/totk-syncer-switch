@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 using System.Windows.Threading;
 using TotkSync.App.Appearance;
@@ -11,10 +12,10 @@ namespace TotkSync.App.Controls;
 /// <summary>
 /// The sky behind every page: a gradient with the sun's glow and light beams, floating islands at three depths,
 /// a shrine with a beam of light on the nearest island, drifting clouds and rising motes, and a dark veil on the
-/// left so the pages stay readable. All of it is drawn here, nothing comes from the game.
+/// left so the pages stay readable. The paintings are embedded PNG layers.
 /// <para>
 /// The scene is rebuilt when the sky, the motion switch or the size changes. Moving parts run at 30 frames per
-/// second and the static island shapes are bitmap-cached, so only their position is redrawn. With motion off the
+/// second and the paintings are decoded once, so only their position is redrawn. With motion off the
 /// scene is drawn once with no clocks at all.
 /// </para>
 /// </summary>
@@ -30,36 +31,55 @@ public sealed class SkyBackdrop : Canvas
         nameof(Accent), typeof(Color), typeof(SkyBackdrop), new PropertyMetadata(SkyPalette.Hex("#5EE6C1"), OnSceneChanged));
 
     private const int FrameRate = 30;
-    private const double IslandWidth = 320;
-    private const double IslandHeight = 200;
+    private static class Art
+    {
+        private static readonly BitmapSource Islands = Load("Islands", 1086);
+        public static readonly BitmapSource Bridge = Crop(0, 530);
+        public static readonly BitmapSource Tower = Crop(750, 200);
+        public static readonly BitmapSource Shrine = Load("Shrine", 1152);
+        public static readonly BitmapSource Cloud = Load("Cloud", 1086);
 
-    private const string WideRock = "M8 72 C60 52 260 52 312 72 C300 96 262 104 236 120 C214 134 204 160 182 176 C172 184 160 196 152 186 C138 168 124 150 104 134 C78 114 30 100 8 72 Z";
-    private const string WideGrass = "M8 72 C60 52 260 52 312 72 C260 82 60 82 8 72 Z";
-    private const string WideGrassNear = "M8 72 C60 52 260 52 312 72 C260 84 60 84 8 72 Z";
-    private const string TallRock = "M40 70 C90 56 230 56 280 70 C270 100 240 120 220 150 C205 175 180 200 160 196 C140 192 120 160 100 130 C80 104 52 92 40 70 Z";
-    private const string TallGrass = "M40 70 C90 56 230 56 280 70 C230 80 90 80 40 70 Z";
+        private static BitmapSource Load(string name, int pixels)
+        {
+            var image = new BitmapImage();
+            image.BeginInit();
+            image.UriSource = new Uri($"pack://application:,,,/TotkSync;component/Resources/Sky/{name}.png");
+            image.CacheOption = BitmapCacheOption.OnLoad;
+            image.DecodePixelWidth = pixels;
+            image.EndInit();
+            image.Freeze();
+            return image;
+        }
+
+        private static BitmapSource Crop(int x, int pixels)
+        {
+            var image = new CroppedBitmap(Islands, new Int32Rect(x, 0, pixels, Islands.PixelHeight));
+            image.Freeze();
+            return image;
+        }
+    }
 
     private static readonly IslandSpot[] FarWide =
     [
-        new(0.08, 0.20, 200, 0.55, FromRight: true),
-        new(0.38, 0.09, 120, 0.40),
-        new(0.34, 0.33, 150, 0.45, FromRight: true),
+        new(0.04, 0.14, 132, 0.38, FromRight: true),
+        new(0.30, 0.09, 86, 0.26),
+        new(0.37, 0.42, 105, 0.27),
         new(0.04, 0.60, 170, 0.35),
-        new(0.52, 0.46, 90, 0.35, FromRight: true),
+        new(0.54, 0.65, 60, 0.22),
     ];
 
     private static readonly IslandSpot[] FarTall =
     [
-        new(0.22, 0.05, 110, 0.50, FromRight: true),
-        new(0.58, 0.22, 90, 0.42),
-        new(0.42, 0.54, 100, 0.40, FromRight: true),
-        new(0.22, 0.30, 80, 0.30),
+        new(0.73, 0.10, 39, 0.46),
+        new(0.48, 0.19, 32, 0.35),
+        new(0.30, 0.63, 45, 0.40),
+        new(0.22, 0.30, 52, 0.30),
     ];
 
     private static readonly IslandSpot[] Middle =
     [
-        new(0.44, 0.06, 240, 0.92, FromBottom: true),
-        new(0.28, 0.13, 170, 0.85, FromRight: true),
+        new(0.38, 0.04, 188, 0.73, FromBottom: true),
+        new(0.53, 0.24, 143, 0.68),
     ];
 
     private readonly List<AnimationClock> _clocks = [];
@@ -204,11 +224,11 @@ public sealed class SkyBackdrop : Canvas
         {
             foreach (var (spot, index) in FarWide.Select((spot, index) => (spot, index)))
             {
-                AddIsland(spot, index, 7, 15, FarWideShape());
+                AddIsland(spot, index, 7, 15, Art.Bridge);
             }
             foreach (var (spot, index) in FarTall.Select((spot, index) => (spot, index)))
             {
-                AddIsland(spot, index + FarWide.Length, 7, 15, FarTallShape());
+                AddIsland(spot, index + FarWide.Length, 7, 15, Art.Tower);
             }
         }
 
@@ -216,71 +236,55 @@ public sealed class SkyBackdrop : Canvas
         {
             foreach (var (spot, index) in Middle.Select((spot, index) => (spot, index)))
             {
-                AddIsland(spot, index, 14, 11, MiddleShape());
+                AddIsland(spot, index, 14, 11, Art.Bridge);
             }
         }
 
-        private void AddIsland(IslandSpot spot, int index, double lift, double period, UIElement[] parts)
+        private void AddIsland(IslandSpot spot, int index, double lift, double period, BitmapSource source)
         {
-            var islandHeight = spot.Width * IslandHeight / IslandWidth;
-            var left = spot.FromRight ? width * (1 - spot.X) - spot.Width : width * spot.X;
-            var top = spot.FromBottom ? height * (1 - spot.Y) - islandHeight : height * spot.Y;
-            var island = Scaled(spot.Width / IslandWidth, cached: true, parts);
+            var size = spot.Width * Math.Min(width / 1100, height / 720);
+            var island = Landscape(source, size);
             island.Opacity = spot.Opacity;
+            var left = spot.FromRight ? width * (1 - spot.X) - size : width * spot.X;
+            var top = spot.FromBottom ? height * (1 - spot.Y) - island.Height : height * spot.Y;
             Add(island, left, top);
-            Bob(island, lift, period, index * 3 + 1);
+            Bob(island, lift, period + index * 0.7, index * 3 + 1);
         }
 
-        private UIElement[] FarWideShape() =>
-        [
-            Shape(WideRock, palette.RockFar),
-            Shape(WideGrass, palette.GrassFar),
-            Circle(96, 58, 14, palette.GrassFar),
-            Circle(116, 54, 10, palette.GrassFar),
-            Circle(228, 58, 12, palette.GrassFar),
-            Line("M70 100 C72 120 66 134 70 150 M250 104 C248 122 254 136 250 148", palette.GrassFar, 3),
-        ];
-
-        private UIElement[] FarTallShape() =>
-        [
-            Shape(TallRock, palette.RockFar),
-            Shape(TallGrass, palette.GrassFar),
-            Shape("M146 64 Q160 40 174 64 Z", palette.ShrineStone),
-            Shape("M157 64 V57 Q160 54 163 57 V64 Z", accent),
-        ];
-
-        private UIElement[] MiddleShape() =>
-        [
-            Shape(WideRock, palette.MidRock),
-            Shape(WideGrassNear, palette.MidGrass),
-            Line("M60 92 C64 116 56 132 62 156 M120 120 C118 140 124 152 120 170 M262 100 C258 118 266 130 260 146", palette.MidGrass, 3),
-            Circle(80, 52, 15, palette.MidGrass),
-            Circle(100, 56, 10, palette.MidGrass),
-            Shape("M196 64 L200 46 L204 64 Z", palette.ShrineDark),
-            Shape("M214 64 L218 50 L222 64 Z", palette.ShrineDark),
-        ];
+        private Grid Landscape(BitmapSource source, double size)
+        {
+            var layer = new Grid { Width = size, Height = size * source.PixelHeight / source.PixelWidth };
+            layer.Children.Add(new Image { Source = source, Stretch = Stretch.Fill });
+            if (owner.Theme != SkyTheme.Day)
+            {
+                var tint = owner.Theme == SkyTheme.Night
+                    ? Color.FromArgb(176, 10, 24, 66)
+                    : Color.FromArgb(62, 106, 42, 85);
+                layer.Children.Add(new Rectangle
+                {
+                    Fill = Frozen(new SolidColorBrush(tint)),
+                    OpacityMask = Frozen(new ImageBrush(source)),
+                });
+            }
+            return layer;
+        }
 
         private void AddClouds()
         {
             for (var i = 0; i < 6; i++)
             {
-                var cloudWidth = 260 + Math.Round(Rand(i, 1) * 320);
-                var cloudHeight = Math.Round(cloudWidth * (0.22 + Rand(i, 2) * 0.12));
-                var fill = new RadialGradientBrush { GradientOrigin = new Point(0.5, 0.6), Center = new Point(0.5, 0.6) };
-                fill.GradientStops.Add(new GradientStop(SkyPalette.WithAlpha(palette.Cloud, 0.95), 0));
-                fill.GradientStops.Add(new GradientStop(SkyPalette.WithAlpha(palette.Cloud, 0.45), 0.4));
-                fill.GradientStops.Add(new GradientStop(SkyPalette.WithAlpha(palette.Cloud, 0), 1));
+                var cloudWidth = width * (0.32 + Rand(i, 1) * 0.38);
                 var drift = new TranslateTransform();
-                var cloud = new Ellipse
+                var cloud = new Image
                 {
+                    Source = Art.Cloud,
                     Width = cloudWidth,
-                    Height = cloudHeight,
-                    Fill = Frozen(fill),
-                    Opacity = 0.18 + Rand(i, 5) * 0.28,
+                    Height = cloudWidth * (0.21 + Rand(i, 2) * 0.12),
+                    Stretch = Stretch.Fill,
+                    Opacity = (owner.Theme == SkyTheme.Night ? 0.14 : 0.48) * (0.6 + Rand(i, 5) * 0.4),
                     RenderTransform = drift,
-                    CacheMode = new BitmapCache(),
                 };
-                Add(cloud, 0, height * (0.06 + Rand(i, 3) * 0.62));
+                Add(cloud, 0, height * (0.04 + i * 0.15));
                 var seconds = 70 + Math.Round(Rand(i, 4) * 70);
                 if (animated)
                 {
@@ -289,7 +293,7 @@ public sealed class SkyBackdrop : Canvas
                 }
                 else
                 {
-                    drift.X = Rand(i, 6) * width - cloudWidth / 2;
+                    drift.X = Rand(i, 6) * (width + cloudWidth) - cloudWidth;
                 }
             }
         }
@@ -316,14 +320,27 @@ public sealed class SkyBackdrop : Canvas
 
         private void AddNearIsland()
         {
-            const double islandWidth = 460;
-            const double scale = islandWidth / IslandWidth;
-            var island = new Canvas { Width = islandWidth, Height = IslandHeight * scale };
-            island.Children.Add(Scaled(scale, cached: false, NearBackLayer()));
-            island.Children.Add(Scaled(scale, cached: true, NearIslandShape()));
-            island.Children.Add(Scaled(scale, cached: false, NearFrontLayer()));
-            Add(island, width + 40 - islandWidth, height - 40 - IslandHeight * scale);
-            Bob(island, 14, 11, 0);
+            // Coordinates follow the 1536 x 1024 painting at 1:4 scale.
+            var scale = Math.Min(width * 0.44 / 384, height * 0.49 / 256);
+            var island = new Canvas { Width = 384, Height = 256, RenderTransform = new ScaleTransform(scale, scale) };
+            foreach (var beam in NearBackLayer())
+            {
+                island.Children.Add(beam);
+            }
+            island.Children.Add(Landscape(Art.Shrine, 384));
+            var glow = new Ellipse
+            {
+                Width = 72, Height = 82,
+                Fill = Frozen(new RadialGradientBrush(_accentGlow, SkyPalette.WithAlpha(accent, 0))),
+            };
+            SetPosition(glow, 196, 35);
+            island.Children.Add(glow);
+            Pulse(glow, 0.28, 1, 4, 0);
+            island.Children.Add(Waterfall());
+            var holder = new Canvas();
+            holder.Children.Add(island);
+            Add(holder, width * 0.99 - 384 * scale, height * 0.96 - 256 * scale);
+            Bob(holder, 12, 13, 0);
         }
 
         private UIElement[] NearBackLayer()
@@ -336,7 +353,7 @@ public sealed class SkyBackdrop : Canvas
                 OpacityMask = Frozen(Down(Colors.Transparent, Colors.Black)),
                 Opacity = 0.7,
             };
-            SetPosition(wideBeam, 149, -292);
+            SetPosition(wideBeam, 211, -292);
             Pulse(wideBeam, 0.55 * 0.7, 0.7, 4, 0);
 
             var coreBeam = new Rectangle
@@ -348,79 +365,39 @@ public sealed class SkyBackdrop : Canvas
                 Fill = Frozen(Across(SkyPalette.WithAlpha(_accentLight, 0), _accentLight)),
                 OpacityMask = Frozen(Down(Colors.Transparent, Colors.Black)),
             };
-            SetPosition(coreBeam, 165, -292);
+            SetPosition(coreBeam, 227, -292);
             Pulse(coreBeam, 0.55, 1, 4, 0);
 
             return [wideBeam, coreBeam];
         }
 
-        private Rectangle Waterfall()
+        private Canvas Waterfall()
         {
-            var water = Color.FromRgb(220, 245, 255);
-            var stripes = new LinearGradientBrush
+            var water = Color.FromRgb(200, 249, 255);
+            var fall = new Canvas
             {
-                MappingMode = BrushMappingMode.Absolute,
-                StartPoint = new Point(0, 0),
-                EndPoint = new Point(0, 21),
-                SpreadMethod = GradientSpreadMethod.Repeat,
+                Width = 9,
+                Height = 128,
+                Background = Frozen(Across(Colors.Transparent, SkyPalette.WithAlpha(water, 0.45))),
+                OpacityMask = Frozen(Down(Colors.Transparent, Colors.Black, Colors.Black, Colors.Transparent)),
             };
-            stripes.GradientStops.Add(new GradientStop(SkyPalette.WithAlpha(water, 0.8), 0));
-            stripes.GradientStops.Add(new GradientStop(SkyPalette.WithAlpha(water, 0.8), 0.45));
-            stripes.GradientStops.Add(new GradientStop(SkyPalette.WithAlpha(water, 0.45), 0.55));
-            stripes.GradientStops.Add(new GradientStop(SkyPalette.WithAlpha(water, 0.45), 1));
-            var flow = new TranslateTransform();
-            stripes.Transform = flow;
-            var waterfall = new Rectangle
+            SetPosition(fall, 30.5, 155);
+            for (var i = 0; i < 4; i++)
             {
-                Width = 8,
-                Height = 220,
-                RadiusX = 4,
-                RadiusY = 4,
-                Fill = stripes,
-                Opacity = 0.55,
-                OpacityMask = Frozen(Down(Colors.Black, Colors.Black, Colors.Transparent)),
-            };
-            SetPosition(waterfall, 36, 72);
-            Run(flow, TranslateTransform.YProperty, new DoubleAnimation(0, 21, TimeSpan.FromSeconds(1.2)), 0);
-            return waterfall;
-        }
-
-        private UIElement[] NearIslandShape() =>
-        [
-            Shape(WideRock, palette.RockNear),
-            Line("M40 96 C90 110 120 126 140 150 M200 104 C214 120 220 136 206 160", palette.RockLine, 3),
-            Shape(WideGrassNear, palette.GrassNear),
-            Box(88, 34, 5, 26, palette.RockNear),
-            Circle(90, 34, 18, palette.GrassNear),
-            Box(246, 42, 4, 20, palette.RockNear),
-            Circle(248, 42, 13, palette.GrassNear),
-            Circle(262, 50, 9, palette.GrassNear),
-            Shape("M120 66 L124 48 L128 66 Z", palette.ShrineDark),
-            Shape("M212 66 L216 48 L220 66 Z", palette.ShrineDark),
-            Box(132, 60, 76, 7, palette.ShrineDark),
-            Box(140, 54, 60, 7, palette.ShrineStone),
-            Box(148, 30, 44, 25, palette.ShrineStone),
-            Shape("M144 30 Q170 -2 196 30 Z", palette.ShrineDark),
-            Box(144, 28, 52, 4, palette.ShrineStone),
-            Box(148, 32, 5, 22, palette.ShrineDark),
-            Box(187, 32, 5, 22, palette.ShrineDark),
-            Line("M156 22 H184", SkyPalette.WithAlpha(accent, 0.7), 1.5),
-        ];
-
-        private UIElement[] NearFrontLayer()
-        {
-            var glowFill = new RadialGradientBrush();
-            glowFill.GradientStops.Add(new GradientStop(_accentGlow, 0));
-            glowFill.GradientStops.Add(new GradientStop(SkyPalette.WithAlpha(accent, 0), 0.7));
-            var glow = new Ellipse { Width = 62, Height = 62, Fill = Frozen(glowFill) };
-            SetPosition(glow, 139, 11);
-            var door = Shape("M162 54 V42 Q170 33 178 42 V54 Z", accent);
-            var orb = Circle(170, 10, 3.2, _accentLight);
-            foreach (var part in new UIElement[] { glow, door, orb })
-            {
-                Pulse(part, 0.55, 1, 3, 0);
+                var length = 31 + i * 7;
+                var flow = new TranslateTransform();
+                var stream = Down(Colors.Transparent, SkyPalette.WithAlpha(water, 0.65), Colors.Transparent);
+                stream.MappingMode = BrushMappingMode.Absolute;
+                stream.EndPoint = new Point(0, length);
+                stream.SpreadMethod = GradientSpreadMethod.Repeat;
+                stream.Transform = flow;
+                var strand = new Rectangle { Width = 1.3, Height = fall.Height, Fill = stream };
+                SetPosition(strand, 1 + i * 2, 0);
+                fall.Children.Add(strand);
+                Run(flow, TranslateTransform.YProperty,
+                    new DoubleAnimation(0, length, TimeSpan.FromSeconds(0.72 + i * 0.08)), i * 0.23);
             }
-            return [glow, door, orb, Waterfall()];
+            return fall;
         }
 
         private void AddMotes()
@@ -512,45 +489,8 @@ public sealed class SkyBackdrop : Canvas
             owner.Children.Add(element);
         }
 
-        /// <summary>
-        /// Parts drawn in the 320 x 200 island space, scaled to size. A cached holder keeps its bitmap at the
-        /// final scale, so bobbing moves the bitmap instead of redrawing the shapes.
-        /// </summary>
-        private static Canvas Scaled(double scale, bool cached, UIElement[] parts)
-        {
-            var art = new Canvas { Width = IslandWidth, Height = IslandHeight, RenderTransform = new ScaleTransform(scale, scale) };
-            foreach (var part in parts)
-            {
-                art.Children.Add(part);
-            }
-            var holder = new Canvas { Width = IslandWidth * scale, Height = IslandHeight * scale };
-            if (cached)
-            {
-                holder.CacheMode = new BitmapCache();
-            }
-            holder.Children.Add(art);
-            return holder;
-        }
-
         private static Path Shape(string data, Color fill) =>
             new() { Data = Geometry.Parse(data), Fill = Frozen(new SolidColorBrush(fill)) };
-
-        private static Path Line(string data, Color stroke, double thickness) =>
-            new() { Data = Geometry.Parse(data), Stroke = Frozen(new SolidColorBrush(stroke)), StrokeThickness = thickness };
-
-        private static Rectangle Box(double x, double y, double boxWidth, double boxHeight, Color fill)
-        {
-            var box = new Rectangle { Width = boxWidth, Height = boxHeight, Fill = Frozen(new SolidColorBrush(fill)) };
-            SetPosition(box, x, y);
-            return box;
-        }
-
-        private static Ellipse Circle(double centerX, double centerY, double radius, Color fill)
-        {
-            var circle = new Ellipse { Width = radius * 2, Height = radius * 2, Fill = Frozen(new SolidColorBrush(fill)) };
-            SetPosition(circle, centerX - radius, centerY - radius);
-            return circle;
-        }
 
         /// <summary>A horizontal band: clear at both edges, <paramref name="middle"/> in the centre.</summary>
         private static LinearGradientBrush Across(Color edge, Color middle)

@@ -13,6 +13,7 @@
             </Grid.RowDefinitions>
 
             <StackPanel Grid.Row="0">
+            <home:LauncherUpdateView DataContext="{Binding LauncherUpdate}" />
             <ui:InfoBar Margin="{StaticResource Space.BottomSM}"
                         AutomationProperties.LiveSetting="Assertive"
                         IsClosable="True"

@@ -25,6 +25,7 @@ public sealed partial class HomeViewModel : ObservableObject
         Navigator navigator,
         ServerCardViewModel serverCard,
         PlayCardViewModel playCard,
+        LauncherUpdateViewModel launcherUpdate,
         PendingRecovery recovery,
         UiThread ui)
     {
@@ -35,6 +36,7 @@ public sealed partial class HomeViewModel : ObservableObject
         _navigator = navigator;
         ServerCard = serverCard;
         PlayCard = playCard;
+        LauncherUpdate = launcherUpdate;
         Card = SaveCardModel.Empty;
         GameFolderError = "";
         SaveFolderError = "";
@@ -53,6 +55,8 @@ public sealed partial class HomeViewModel : ObservableObject
     public ServerCardViewModel ServerCard { get; }
 
     public PlayCardViewModel PlayCard { get; }
+
+    public LauncherUpdateViewModel LauncherUpdate { get; }
 
     [ObservableProperty]
     public partial SaveCardModel Card { get; set; }

@@ -8,6 +8,7 @@
                  xmlns:home="clr-namespace:TotkSync.App.Pages.Home"
                  xmlns:settings="clr-namespace:TotkSync.App.Pages.Settings"
                  Title="TotK Save Sync"
+                 Icon="pack://application:,,,/TotkSync;component/Resources/launcher.ico"
                  Width="1100"
                  Height="720"
                  MinWidth="760"
@@ -29,7 +30,11 @@
                               IsAnimated="{Binding IsMotionOn}"
                               Theme="{Binding Theme}" />
 
-        <ui:TitleBar Grid.Row="0" Title="TotK Save Sync" />
+        <ui:TitleBar Grid.Row="0" Title="TotK Save Sync">
+            <ui:TitleBar.Icon>
+                <ui:ImageIcon Source="pack://application:,,,/TotkSync;component/Resources/launcher.ico" />
+            </ui:TitleBar.Icon>
+        </ui:TitleBar>
 
         <ui:NavigationView x:Name="Navigation"
                            Grid.Row="1"

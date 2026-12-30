@@ -10,6 +10,10 @@
 
 typedef enum { HTTP_GET, HTTP_PUT, HTTP_POST } http_method_t;
 
+/* Called during a transfer with the bytes moved so far and the expected total (0 when not known yet): the request body
+   for an upload, the response body otherwise. */
+typedef void (*http_progress_fn)(void *ctx, int64_t done, int64_t total);
+
 typedef struct {
     http_method_t method;
     char url[TS_URL_SIZE];
@@ -20,6 +24,8 @@ typedef struct {
     long connect_timeout_s;
     long total_timeout_s;
     long expect_100_timeout_ms; /* 0: curl default; otherwise how long to wait for "100 Continue" or an early final answer */
+    http_progress_fn on_progress; /* NULL: no progress reports */
+    void *progress_ctx;
 } http_request_t;
 
 typedef struct {

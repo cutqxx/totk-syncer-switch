@@ -5,4 +5,10 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <LangVersion>latest</LangVersion>
   </PropertyGroup>
+  <!-- Releases are 1.0.<GitHub run number>; a build made anywhere else is older than every release. -->
+  <PropertyGroup>
+    <LauncherVersionLine>1.0</LauncherVersionLine>
+    <Version Condition="'$(LauncherBuildNumber)' != ''">$(LauncherVersionLine).$(LauncherBuildNumber)</Version>
+    <Version Condition="'$(LauncherBuildNumber)' == ''">0.0.0-dev</Version>
+  </PropertyGroup>
 </Project>

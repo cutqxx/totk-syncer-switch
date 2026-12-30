@@ -12,7 +12,15 @@
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
-            <StackPanel Grid.Row="0" DataContext="{Binding PlayCard}">
+            <StackPanel Grid.Row="0">
+            <ui:InfoBar Margin="{StaticResource Space.BottomSM}"
+                        AutomationProperties.LiveSetting="Assertive"
+                        IsClosable="True"
+                        IsOpen="{Binding IsRecoveryNoticeOpen, Mode=TwoWay}"
+                        Message="{Binding RecoveryMessage}"
+                        Severity="{Binding RecoverySeverity}"
+                        Title="{Binding RecoveryTitle}" />
+            <StackPanel DataContext="{Binding PlayCard}">
                 <ui:InfoBar Margin="{StaticResource Space.BottomSM}"
                             AutomationProperties.LiveSetting="Polite"
                             IsClosable="False"
@@ -34,6 +42,7 @@
                             Message="{Binding NewProgressMessage}"
                             Severity="Informational"
                             Title="PC save has new progress" />
+            </StackPanel>
             </StackPanel>
 
             <home:PlayCardView x:Name="PlayCardHost"

@@ -212,6 +212,65 @@ static void own_names_follow_the_template_exactly(void)
     CHECK(!sd_backup_is_own_name("totk-20261107-090503-manual.zip.part"));
     CHECK(!sd_backup_is_own_name("TOTK-20261107-090503-manual.zip"));
     CHECK(!sd_backup_is_own_name("totk-2026II07-090503-manual.zip"));
+    CHECK(sd_backup_is_own_name("totk-20261107-090503-before-restore.zip"));
+}
+
+static void the_list_has_our_backups_newest_first_with_readable_labels(void)
+{
+    char sd[256];
+    CHECK(test_fs_make_root(sd, sizeof sd));
+    CHECK(test_fs_write_file(sd, BACKUPS_REL "/totk-20261103-142501-manual.zip", "a", 1));
+    CHECK(test_fs_write_file(sd, BACKUPS_REL "/totk-20261107-090000-before-restore.zip", "b", 1));
+    CHECK(test_fs_write_file(sd, BACKUPS_REL "/totk-20261105-235959-before-pull.zip", "c", 1));
+    CHECK(test_fs_write_file(sd, BACKUPS_REL "/notes.txt", "mine", 4));
+    CHECK(test_fs_write_file(sd, BACKUPS_REL "/totk-20261106-000000-manual.zip.part", "x", 1));
+    sd_backup_entry_t list[SD_BACKUP_MAX_LISTED];
+
+    int count = sd_backup_list(sd, list, SD_BACKUP_MAX_LISTED);
+
+    CHECK_INT_EQ(count, 3);
+    CHECK_STR_EQ(list[0].name, "totk-20261107-090000-before-restore.zip");
+    CHECK_STR_EQ(list[0].label, "2026-11-07 09:00  Before a restore");
+    CHECK_STR_EQ(list[1].label, "2026-11-05 23:59  Before Get from PC");
+    CHECK_STR_EQ(list[2].label, "2026-11-03 14:25  Manual backup");
+}
+
+static void the_list_keeps_only_the_newest_when_there_are_more_than_asked(void)
+{
+    char sd[256];
+    CHECK(test_fs_make_root(sd, sizeof sd));
+    for (int day = 1; day <= 9; day++) {
+        char rel[128];
+        snprintf(rel, sizeof rel, BACKUPS_REL "/totk-2026110%d-080000-manual.zip", day);
+        CHECK(test_fs_write_file(sd, rel, "x", 1));
+    }
+    sd_backup_entry_t list[3];
+
+    int count = sd_backup_list(sd, list, 3);
+
+    CHECK_INT_EQ(count, 3);
+    CHECK_STR_EQ(list[0].name, "totk-20261109-080000-manual.zip");
+    CHECK_STR_EQ(list[2].name, "totk-20261107-080000-manual.zip");
+}
+
+static void without_a_backups_folder_the_list_is_empty(void)
+{
+    char sd[256];
+    sd_backup_entry_t list[4];
+    CHECK(test_fs_make_root(sd, sizeof sd));
+    CHECK_INT_EQ(sd_backup_list(sd, list, 4), 0);
+}
+
+static void reading_refuses_anything_but_our_backup_names(void)
+{
+    char sd[256];
+    body_t out = { NULL, 0 };
+    CHECK(test_fs_make_root(sd, sizeof sd));
+    CHECK(test_fs_write_file(sd, BACKUPS_REL "/notes.txt", "mine", 4));
+    CHECK(test_fs_write_file(sd, "switch/totk-sync/log.txt", "log", 3));
+    CHECK(!sd_backup_read(sd, "notes.txt", &out));
+    CHECK(!sd_backup_read(sd, "../log.txt", &out));
+    CHECK(out.data == NULL);
 }
 
 /* The "Y - Backup to SD" scenario. */
@@ -330,4 +389,8 @@ void run_sd_backup_tests(void)
     RUN_TEST(backup_to_sd_refuses_while_totk_runs_and_mounts_nothing);
     RUN_TEST(backup_to_sd_reports_an_sd_failure_with_its_reason);
     RUN_TEST(backup_to_sd_uses_its_own_account_list_title);
+    RUN_TEST(the_list_has_our_backups_newest_first_with_readable_labels);
+    RUN_TEST(the_list_keeps_only_the_newest_when_there_are_more_than_asked);
+    RUN_TEST(without_a_backups_folder_the_list_is_empty);
+    RUN_TEST(reading_refuses_anything_but_our_backup_names);
 }

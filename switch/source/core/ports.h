@@ -29,6 +29,10 @@ typedef struct {
     void (*show_line)(void *ctx, const char *line);
     /* Shows title above the list and blocks until the user picks an account; returns its index, or -1 when cancelled. */
     int (*choose_account)(void *ctx, const char *title, const account_t *list, int count);
+    /* The same for any list of printable ASCII lines (the SD backups): returns the picked index, or -1 when cancelled. */
+    int (*choose_item)(void *ctx, const char *title, const char *const *items, int count);
+    /* Replaces the progress line ("Sending to PC... 42%") instead of adding a new line each time. */
+    void (*show_progress)(void *ctx, const char *line);
     /* Shows prompt and blocks until A (true) or B (false) is pressed. */
     bool (*confirm)(void *ctx, const char *prompt);
 } ui_port_t;
@@ -39,8 +43,9 @@ typedef struct {
     void *ctx;
     /* Always fills *out; an out that stays zeroed means "probe failed" and is treated like a running game. */
     void (*find_game_process)(void *ctx, game_process_info_t *out);
-    /* Accounts that own a TotK save, nicknames already ASCII; returns how many were stored (at most max). */
-    int (*list_accounts_with_save)(void *ctx, account_t *out, int max);
+    /* Accounts that own a TotK save, nicknames already ASCII; returns how many were stored (at most max), or -1 when
+       the saves cannot be listed at all (*error_code says why; never reported as "no save"). */
+    int (*list_accounts_with_save)(void *ctx, account_t *out, int max, uint32_t *error_code);
     /* Mounts the account's TotK save read-only and stores its root path ("totk:"); on failure *error_code says why. */
     bool (*mount_save_readonly)(void *ctx, const account_t *account, char *root_out, size_t root_size, uint32_t *error_code);
     void (*unmount_save)(void *ctx);
@@ -52,6 +57,8 @@ typedef struct {
     bool (*read_save_space)(void *ctx, const account_t *account, int64_t *data_bytes, int64_t *journal_bytes);
     /* true: HOME does nothing until called again with false. */
     void (*set_home_blocked)(void *ctx, bool is_blocked);
+    /* true: the screen does not dim and the console does not go to sleep until called again with false. */
+    void (*set_keep_awake)(void *ctx, bool is_awake);
 } console_port_t;
 
 typedef struct {

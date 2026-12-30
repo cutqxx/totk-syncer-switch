@@ -11,6 +11,7 @@ public static partial class BackupName
 
     public const string BeforeSwitchKind = "before-switch";
     public const string RecoveredKind = "recovered";
+    public const string BeforeRestoreKind = "before-restore";
 
     public static string BeforeSwitch(DateTimeOffset localTime) => Build(localTime, BeforeSwitchKind);
 
@@ -22,6 +23,11 @@ public static partial class BackupName
     public static string FirstFreeRecovered(DateTimeOffset localTime, Func<string, bool> exists)
     {
         return FirstFree(localTime, RecoveredKind, exists);
+    }
+
+    public static string FirstFreeBeforeRestore(DateTimeOffset localTime, Func<string, bool> exists)
+    {
+        return FirstFree(localTime, BeforeRestoreKind, exists);
     }
 
     public static BackupInfo? TryParse(string fileName)
@@ -54,6 +60,6 @@ public static partial class BackupName
         return $"pc-{localTime.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture)}-{kind}.zip";
     }
 
-    [GeneratedRegex(@"^pc-(?<stamp>[0-9]{8}-[0-9]{6})-(?<kind>before-switch|recovered)\.zip$")]
+    [GeneratedRegex(@"^pc-(?<stamp>[0-9]{8}-[0-9]{6})-(?<kind>before-switch|recovered|before-restore)\.zip$")]
     private static partial Regex BackupPattern();
 }

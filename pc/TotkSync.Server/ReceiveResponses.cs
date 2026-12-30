@@ -16,6 +16,8 @@ internal static class ReceiveResponses
             ReceiveResult.InvalidZip invalid => RefuseWithReason(context, StatusCodes.Status400BadRequest, ActivityKind.InvalidZip, ApiErrors.InvalidZip, invalid.Reason),
             ReceiveResult.Failed failed => RefuseWithReason(context, StatusCodes.Status500InternalServerError, ActivityKind.WriteFailed, ApiErrors.WriteFailed, failed.Reason),
             ReceiveResult.NoSave => Refuse(context, StatusCodes.Status404NotFound, ActivityKind.NoSave, ApiErrors.NoSave),
+            // The wire answer stays 500 write_failed with the reason (the Switch shows it as is); the journal says what it is.
+            ReceiveResult.SeveralSaves => RefuseWithReason(context, StatusCodes.Status500InternalServerError, ActivityKind.SeveralSaves, ApiErrors.WriteFailed, SaveReceiver.SeveralSaves),
             ReceiveResult.LengthRequired => Refuse(context, StatusCodes.Status411LengthRequired, ActivityKind.LengthRequired, ApiErrors.LengthRequired),
             ReceiveResult.TooLarge => Refuse(context, StatusCodes.Status413PayloadTooLarge, ActivityKind.TooLarge, ApiErrors.TooLarge),
             ReceiveResult.GameRunning => Refuse(context, StatusCodes.Status423Locked, ActivityKind.GameRunning, ApiErrors.GameRunning),

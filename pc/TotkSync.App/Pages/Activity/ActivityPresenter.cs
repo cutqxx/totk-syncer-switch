@@ -47,6 +47,7 @@ public static class ActivityPresenter
             ActivityKind.FingerprintMismatch => "Rejected: Switch confirmed a different save",
             ActivityKind.BadRequest => "Rejected: malformed request",
             ActivityKind.ReadFailed => "Save read failed",
+            ActivityKind.SeveralSaves => "Several save folders: choose one in Settings",
             ActivityKind.Other => "Other response",
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
         };

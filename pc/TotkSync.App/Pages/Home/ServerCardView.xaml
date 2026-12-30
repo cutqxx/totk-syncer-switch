@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="clr-namespace:TotkSync.App.Controls"
              xmlns:home="clr-namespace:TotkSync.App.Pages.Home"
+             xmlns:cards="clr-namespace:TotkSync.App.Pages.Home;assembly=TotkSync.Presentation"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
              Focusable="False">
     <UserControl.Resources>
@@ -10,13 +11,13 @@
             <Setter Property="FontSize" Value="20" />
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
             <Style.Triggers>
-                <DataTrigger Binding="{Binding Card.Tone}" Value="{x:Static home:StatusTone.Success}">
+                <DataTrigger Binding="{Binding Card.Tone}" Value="{x:Static cards:StatusTone.Success}">
                     <Setter Property="Foreground" Value="{DynamicResource SystemFillColorSuccessBrush}" />
                 </DataTrigger>
-                <DataTrigger Binding="{Binding Card.Tone}" Value="{x:Static home:StatusTone.Caution}">
+                <DataTrigger Binding="{Binding Card.Tone}" Value="{x:Static cards:StatusTone.Caution}">
                     <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
                 </DataTrigger>
-                <DataTrigger Binding="{Binding Card.Tone}" Value="{x:Static home:StatusTone.Critical}">
+                <DataTrigger Binding="{Binding Card.Tone}" Value="{x:Static cards:StatusTone.Critical}">
                     <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
                 </DataTrigger>
             </Style.Triggers>
@@ -150,6 +151,18 @@
                            Command="{Binding ShowFirewallHelpCommand}"
                            Content="_Firewall help"
                            Icon="{ui:SymbolIcon Shield24}" />
+
+                <ui:InfoBar Title="The Switch hasn't connected yet"
+                            AutomationProperties.LiveSetting="Polite"
+                            Margin="{StaticResource Space.TopS}"
+                            IsClosable="True"
+                            IsOpen="{Binding IsNoContactHintOpen, Mode=TwoWay}"
+                            Message="No requests in 2 minutes. If the Switch shows &quot;PC: not reachable&quot;, Windows Firewall may be blocking it."
+                            Severity="Warning">
+                    <ui:Button Appearance="Secondary"
+                               Command="{Binding ShowFirewallHelpCommand}"
+                               Content="Firewall help" />
+                </ui:InfoBar>
 
                 <controls:FieldError Message="{Binding PairingError}" />
 

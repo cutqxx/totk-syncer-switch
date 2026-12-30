@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Net;
+using System.Net.Http;
 using Microsoft.Extensions.DependencyInjection;
 using TotkSync.App.Pages.Activity;
 using TotkSync.App.Pages.Backups;
@@ -13,6 +14,7 @@ using TotkSync.Core.Replace;
 using TotkSync.Core.Saves;
 using TotkSync.Core.Settings;
 using TotkSync.Core.Pairing;
+using TotkSync.Core.Recomp;
 using TotkSync.Core.Status;
 using TotkSync.Server;
 using TotkSync.Core.Sync;
@@ -87,13 +89,33 @@ public static class Composition
             provider.GetRequiredService<TimeProvider>()));
         services.AddSingleton<MirrorReplacer>();
         services.AddSingleton<LeftoverRecovery>();
-        services.AddSingleton(provider => new PendingRecovery(
-            provider.GetRequiredService<IGameProcess>(),
-            provider.GetRequiredService<TransferGate>(),
-            () => RecoverLeftovers(provider),
-            notes => RecoveryLog.Append(provider.GetRequiredService<AppDataPaths>().ErrorLogFile, notes)));
+        services.AddSingleton(provider =>
+        {
+            var recovery = new PendingRecovery(
+                provider.GetRequiredService<IGameProcess>(),
+                provider.GetRequiredService<TransferGate>(),
+                () => RecoverLeftovers(provider),
+                notes => RecoveryLog.Append(provider.GetRequiredService<AppDataPaths>().ErrorLogFile, notes));
+            provider.GetRequiredService<SettingsSession>().Changed += recovery.Rearm;
+            return recovery;
+        });
         services.AddSingleton<SaveReceiver>();
         services.AddSingleton<SaveSender>();
+        services.AddSingleton<BackupRestorer>();
+        AddRecompUpdate(services, paths);
+    }
+
+    /// <summary>The recomp update button: GitHub answers in seconds, the 160 MB download may take as long as it needs.</summary>
+    private static void AddRecompUpdate(IServiceCollection services, AppDataPaths paths)
+    {
+        services.AddSingleton(provider => new RecompUpdater(
+            provider.GetRequiredService<SettingsSession>(),
+            provider.GetRequiredService<IGameProcess>(),
+            new GitHubReleaseSource(new HttpClient { Timeout = TimeSpan.FromSeconds(30) }),
+            new HttpFileDownloader(new HttpClient { Timeout = Timeout.InfiniteTimeSpan }),
+            new ProcessInstallerRunner(),
+            paths.RecompDir,
+            provider.GetRequiredService<TimeProvider>()));
     }
 
     private static IReadOnlyList<string> RecoverLeftovers(IServiceProvider provider)
@@ -107,7 +129,7 @@ public static class Composition
         }
         catch (Exception failure)
         {
-            return [$"Startup recovery failed: {failure.Message}"];
+            return [$"Couldn't recover an interrupted save replace: {failure.Message}"];
         }
     }
 
@@ -120,6 +142,8 @@ public static class Composition
         services.AddSingleton<ClipboardService>();
         services.AddSingleton<SaveFilePicker>();
         services.AddSingleton<Toast>();
+        services.AddSingleton<AppearanceState>();
+        services.AddSingleton<AppCloser>();
         services.AddSingleton<FirewallHelpPresenter>();
         services.AddSingleton<IContentDialogService, ContentDialogService>();
         services.AddSingleton<ISnackbarService, SnackbarService>();
@@ -129,6 +153,7 @@ public static class Composition
     private static void AddPages(IServiceCollection services)
     {
         services.AddSingleton<PairingViewModel>();
+        services.AddSingleton<NoContactWatch>();
         services.AddSingleton<ServerCardViewModel>();
         services.AddSingleton<PlayCardViewModel>();
         services.AddSingleton<HomeViewModel>();

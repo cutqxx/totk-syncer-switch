@@ -36,6 +36,86 @@ public sealed class XamlLoadTests
     }
 
     [Fact]
+    public void A_backup_row_shows_a_restore_button_wired_to_the_restore_command()
+    {
+        WpfApp.Run(() =>
+        {
+            var page = WpfApp.Services.GetRequiredService<BackupsPage>();
+            var viewModel = (BackupsViewModel)page.DataContext;
+            var row = new BackupRowModel("2026-11-03 14:25", "Before save from Switch", "19.2 MB",
+                "pc-20261103-142501-before-switch.zip", "2026-11-03 14:25, Before save from Switch, 19.2 MB");
+            viewModel.Rows.Clear();
+            viewModel.Rows.Add(row);
+            var window = new Window { Content = page, Width = 1200, Height = 800, ShowInTaskbar = false, WindowStyle = WindowStyle.None };
+            try
+            {
+                window.Measure(new Size(1200, 800));
+                window.Arrange(new Rect(0, 0, 1200, 800));
+                window.UpdateLayout();
+
+                var button = FindAll<Wpf.Ui.Controls.Button>(page).Single(b => Equals(b.Content, "Restore"));
+                Assert.Same(viewModel.RestoreCommand, button.Command);
+                var list = FindAll<System.Windows.Controls.ListView>(page).Single();
+                Assert.Same(Application.Current.FindResource("GlassListView"), list.Style);
+                Assert.Same(Application.Current.FindResource("GlassListViewItem"), list.ItemContainerStyle);
+                Assert.True(TotkSync.App.Controls.WheelScroll.GetPassToParent(list));
+                Assert.DoesNotContain(FindAll<System.Windows.Controls.ScrollViewer>(page), v => v.TemplatedParent is TotkSync.App.Controls.PageFrame);
+                Assert.Same(row, button.CommandParameter);
+                Assert.Equal("Restore the backup from 2026-11-03 14:25", System.Windows.Automation.AutomationProperties.GetName(button));
+            }
+            finally
+            {
+                window.Content = null;
+                window.Close();
+            }
+        });
+    }
+
+    [Fact]
+    public void The_play_card_has_the_recomp_update_button_wired_to_its_command()
+    {
+        WpfApp.Run(() =>
+        {
+            var page = WpfApp.Services.GetRequiredService<HomePage>();
+            var playCard = WpfApp.Services.GetRequiredService<PlayCardViewModel>();
+            var window = new Window { Content = page, Width = 1200, Height = 800, ShowInTaskbar = false, WindowStyle = WindowStyle.None };
+            try
+            {
+                window.Measure(new Size(1200, 800));
+                window.Arrange(new Rect(0, 0, 1200, 800));
+                window.UpdateLayout();
+
+                var button = FindAll<Wpf.Ui.Controls.Button>(page).Single(b => b.Name == "UpdateButton");
+                Assert.Same(playCard.UpdateRecompCommand, button.Command);
+                Assert.Equal("Checking for updates…", button.Content);
+                Assert.False(button.IsEnabled);
+            }
+            finally
+            {
+                window.Content = null;
+                window.Close();
+            }
+        });
+    }
+
+    private static IEnumerable<T> FindAll<T>(DependencyObject root)
+        where T : DependencyObject
+    {
+        for (var i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = System.Windows.Media.VisualTreeHelper.GetChild(root, i);
+            if (child is T match)
+            {
+                yield return match;
+            }
+            foreach (var nested in FindAll<T>(child))
+            {
+                yield return nested;
+            }
+        }
+    }
+
+    [Fact]
     public void Main_window_loads_with_the_app_resources()
     {
         WpfApp.Run(() => Assert.NotNull(WpfApp.Services.GetRequiredService<MainWindow>()));

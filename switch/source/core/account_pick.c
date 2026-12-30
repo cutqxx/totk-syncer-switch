@@ -16,11 +16,18 @@ static pick_status_t choose_from_several(const sync_env_t *env, const char *titl
     return PICK_CHOSEN;
 }
 
-pick_status_t account_pick(const sync_env_t *env, const char *title, account_t *chosen)
+pick_status_t account_pick(const sync_env_t *env, const char *title, account_t *chosen, uint32_t *error_code)
 {
     account_t list[ACCOUNT_MAX];
-    int count = env->console->list_accounts_with_save(env->console->ctx, list, ACCOUNT_MAX);
-    if (count <= 0) {
+    uint32_t list_error = 0;
+    int count = env->console->list_accounts_with_save(env->console->ctx, list, ACCOUNT_MAX, &list_error);
+    if (count < 0) {
+        if (error_code != NULL) {
+            *error_code = list_error;
+        }
+        return PICK_LIST_FAILED;
+    }
+    if (count == 0) {
         return PICK_NO_SAVE;
     }
     if (count == 1) {

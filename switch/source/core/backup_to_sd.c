@@ -68,8 +68,9 @@ void backup_save_to_sd(const sync_env_t *env, const config_t *cfg, int64_t max_s
     body_free(&zip);
 }
 
-backup_kind_t backup_account_before_pull(const sync_env_t *env, const config_t *cfg, const account_t *account,
-                                         int64_t max_save_bytes, char *name_out, char *message, size_t message_size)
+backup_kind_t backup_account_before_change(const sync_env_t *env, const config_t *cfg, const account_t *account,
+                                           int64_t max_save_bytes, sd_backup_reason_t reason, char *name_out,
+                                           char *message, size_t message_size)
 {
     body_t zip = { NULL, 0 };
     pack_stats_t stats;
@@ -78,7 +79,7 @@ backup_kind_t backup_account_before_pull(const sync_env_t *env, const config_t *
                                                  message, message_size);
     backup_kind_t kind = kind_of(status);
     if (status == STEPS_OK) {
-        kind = write_to_sd(env, cfg, SD_BACKUP_BEFORE_PULL, &zip, name_out, message, message_size,
+        kind = write_to_sd(env, cfg, reason, &zip, name_out, message, message_size,
                            TXT_MSG_PRE_PULL_BACKUP_FAILED, TXT_SWITCH_SAVE_NOT_CHANGED);
     }
     body_free(&zip);

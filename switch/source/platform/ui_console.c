@@ -4,6 +4,7 @@
 #include <switch.h>
 
 #include "account_pick.h"
+#include "list_menu.h"
 
 void ui_init(void)
 {
@@ -22,10 +23,21 @@ void ui_draw_screen(const char *text)
     consoleUpdate(NULL);
 }
 
+static bool is_progress_line_open;
+
 void ui_show_line(void *ctx, const char *line)
 {
     (void)ctx;
-    printf("%s\n", line);
+    printf("%s%s\n", is_progress_line_open ? "\n" : "", line);
+    is_progress_line_open = false;
+    consoleUpdate(NULL);
+}
+
+void ui_show_progress(void *ctx, const char *line)
+{
+    (void)ctx;
+    printf("\r%-70s", line);
+    is_progress_line_open = true;
     consoleUpdate(NULL);
 }
 
@@ -63,6 +75,37 @@ bool ui_confirm(void *ctx, const char *prompt)
         consoleUpdate(NULL);
     }
     return false;
+}
+
+static void draw_item_menu(const char *title, const char *const *items, int count, int selected)
+{
+    char text[2048];
+    list_menu_render(title, items, count, selected, text, sizeof text);
+    ui_draw_screen(text);
+}
+
+int ui_choose_item(void *ctx, const char *title, const char *const *items, int count)
+{
+    PadState *pad = ctx;
+    int selected = 0;
+    draw_item_menu(title, items, count, selected);
+    while (appletMainLoop()) {
+        padUpdate(pad);
+        u64 pressed = padGetButtonsDown(pad);
+        if (pressed & HidNpadButton_A) {
+            return selected;
+        }
+        if (pressed & HidNpadButton_B) {
+            return -1;
+        }
+        int moved_to = move_selection(selected, count, pressed);
+        if (moved_to != selected) {
+            selected = moved_to;
+            draw_item_menu(title, items, count, selected);
+        }
+        consoleUpdate(NULL);
+    }
+    return -1;
 }
 
 int ui_choose_account(void *ctx, const char *title, const account_t *list, int count)

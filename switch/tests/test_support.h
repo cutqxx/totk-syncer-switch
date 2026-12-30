@@ -50,6 +50,11 @@ typedef struct {
     int choose_offered;       /* account count shown to the last choose_account call */
     int choose_result;        /* what choose_account answers; -1 cancels */
     char choose_title[TS_LINE_SIZE]; /* the title of the last choose_account call */
+    int choose_item_calls;
+    int choose_item_result;   /* what choose_item answers; -1 cancels */
+    int choose_item_offered;  /* item count shown to the last choose_item call */
+    char choose_item_title[TS_LINE_SIZE];
+    char choose_items[MAX_RECORDED_LINES][TS_LINE_SIZE]; /* the first items of the last choose_item call */
     int confirm_calls;
     bool confirm_answer;      /* what confirm answers: true is A, false is B */
     bool confirm_answers[MAX_SCRIPTED_ANSWERS]; /* when confirm_answer_count > 0: the answers in order, then confirm_answer */
@@ -57,6 +62,10 @@ typedef struct {
     char confirm_prompt[TS_LINE_SIZE]; /* the prompt of the last confirm call */
     char confirm_prompts[MAX_RECORDED_PROMPTS][TS_LINE_SIZE]; /* every prompt, in order */
     char request_urls[MAX_RECORDED_LINES][TS_URL_SIZE]; /* the URL of every request, in order */
+    int progress_count;       /* show_progress calls */
+    char progress_lines[MAX_RECORDED_LINES][TS_LINE_SIZE]; /* the first progress lines, in order */
+    bool is_kept_awake;       /* set by the fake console's set_keep_awake */
+    int net_calls_kept_awake; /* requests performed while the console was kept awake */
     int ui_line_count;
     char ui_lines[MAX_RECORDED_LINES][TS_LINE_SIZE];
     char last_ui_line[TS_LINE_SIZE];
@@ -78,6 +87,8 @@ typedef struct {
     bool is_probe_left_untouched; /* find_game_process writes nothing, like a broken port */
     account_t accounts[ACCOUNT_MAX];
     int account_count;
+    bool does_list_fail;          /* list_accounts_with_save cannot open the save list */
+    uint32_t list_error;
     bool does_mount_succeed;
     uint32_t mount_error;
     char mount_root[256];         /* what a successful mount reports as the root of the save */
@@ -101,6 +112,8 @@ typedef struct {
     int home_block_calls;
     int home_unblock_calls;
     bool is_home_blocked;
+    int keep_awake_calls;         /* set_keep_awake(true) calls */
+    bool was_awake_at_rw_mount;   /* the console was kept awake when the last read-write mount happened */
     bool is_mounted;              /* a mount (either kind) is active */
     int probe_results_count;      /* when > 0: probe_results answer the probes in order, then probe */
     game_process_info_t probe_results[MAX_SCRIPTED_ANSWERS];

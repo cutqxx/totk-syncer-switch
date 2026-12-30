@@ -1,8 +1,10 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using TotkSync.App.Services;
+using TotkSync.Core.Replace;
 using TotkSync.Core.Settings;
 using TotkSync.Core.Status;
+using Wpf.Ui.Controls;
 
 namespace TotkSync.App.Pages.Home;
 
@@ -22,7 +24,9 @@ public sealed partial class HomeViewModel : ObservableObject
         ShellOpener shell,
         Navigator navigator,
         ServerCardViewModel serverCard,
-        PlayCardViewModel playCard)
+        PlayCardViewModel playCard,
+        PendingRecovery recovery,
+        UiThread ui)
     {
         _settings = settings;
         _cache = cache;
@@ -36,8 +40,12 @@ public sealed partial class HomeViewModel : ObservableObject
         SaveFolderError = "";
         OpenFolderError = "";
         IsLoading = true;
+        RecoveryTitle = "";
+        RecoveryMessage = "";
         _cache.Changed += ApplyStatus;
         ApplyStatus();
+        ShowRecovery(recovery.LastNotes);
+        recovery.Reported += notes => ui.Post(() => ShowRecovery(notes));
     }
 
     public event Action? GameFolderRejected;
@@ -62,6 +70,18 @@ public sealed partial class HomeViewModel : ObservableObject
     public partial bool IsLoading { get; set; }
 
     [ObservableProperty]
+    public partial bool IsRecoveryNoticeOpen { get; set; }
+
+    [ObservableProperty]
+    public partial InfoBarSeverity RecoverySeverity { get; set; }
+
+    [ObservableProperty]
+    public partial string RecoveryTitle { get; set; }
+
+    [ObservableProperty]
+    public partial string RecoveryMessage { get; set; }
+
+    [ObservableProperty]
     public partial bool IsConfigured { get; set; }
 
     [ObservableProperty]
@@ -69,6 +89,18 @@ public sealed partial class HomeViewModel : ObservableObject
 
     [ObservableProperty]
     public partial bool IsSaveCardVisible { get; set; }
+
+    private void ShowRecovery(IReadOnlyList<string> notes)
+    {
+        if (RecoveryNotice.From(notes) is not { } notice)
+        {
+            return;
+        }
+        RecoveryTitle = notice.Title;
+        RecoveryMessage = notice.Message;
+        RecoverySeverity = notice.NeedsAttention ? InfoBarSeverity.Warning : InfoBarSeverity.Informational;
+        IsRecoveryNoticeOpen = true;
+    }
 
     [RelayCommand]
     private async Task ChooseFolderAsync()

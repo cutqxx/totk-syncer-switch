@@ -28,7 +28,7 @@ public partial class App : Application
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
-        ApplicationThemeManager.ApplySystemTheme();
+        ApplyLook();
         var paths = AppDataPaths.ForCurrentUser();
         var settings = await TryLoadSettingsAsync(paths);
         if (settings is null)
@@ -38,6 +38,22 @@ public partial class App : Application
         }
         _services = Composition.Build(paths, settings);
         await StartAsync(_services);
+    }
+
+    /// <summary>
+    /// The launcher is always dark with its own accent: the sky behind the pages is made for it, and the
+    /// glass cards keep light text readable over every sky.
+    /// </summary>
+    private void ApplyLook()
+    {
+        ApplicationThemeManager.Apply(ApplicationTheme.Dark, Wpf.Ui.Controls.WindowBackdropType.None, updateAccent: false);
+        var accent = (System.Windows.Media.Color)Resources["TotkAccentColor"];
+        // Set every shade: given one colour, WPF-UI lightens it for dark mode and Play turns pale mint.
+        ApplicationAccentColorManager.Apply(
+            systemAccent: accent,
+            primaryAccent: System.Windows.Media.Color.FromRgb(0x3F, 0xC9, 0xA5),
+            secondaryAccent: accent,
+            tertiaryAccent: System.Windows.Media.Color.FromRgb(0x8C, 0xF0, 0xD6));
     }
 
     protected override void OnExit(ExitEventArgs e)
@@ -54,6 +70,7 @@ public partial class App : Application
         await services.GetRequiredService<SaveStatusCache>().RefreshAsync();
         await services.GetRequiredService<ServerHost>().StartAsync();
         _ = services.GetRequiredService<GameWatcher>().Start();
+        services.GetRequiredService<TotkSync.Core.Recomp.RecompUpdater>().Start();
         await activityLoad;
     }
 

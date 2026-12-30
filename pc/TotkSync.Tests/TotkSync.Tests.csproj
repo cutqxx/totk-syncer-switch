@@ -13,19 +13,11 @@
   <ItemGroup>
     <ProjectReference Include="..\TotkSync.Core\TotkSync.Core.csproj" />
     <ProjectReference Include="..\TotkSync.Server\TotkSync.Server.csproj" />
-  </ItemGroup>
-  <ItemGroup>
-    <!-- Presenter logic that lives in the WPF app but does not use WPF: compiled in here so it is testable on plain net10.0. -->
-    <Compile Include="..\TotkSync.App\Pages\Backups\BackupPresenter.cs" LinkBase="App" />
-    <Compile Include="..\TotkSync.App\Pages\Backups\BackupRowModel.cs" LinkBase="App" />
-    <Compile Include="..\TotkSync.App\Pages\Home\PlayCardPresenter.cs" LinkBase="App" />
-    <Compile Include="..\TotkSync.App\Pages\Home\PlayCardModel.cs" LinkBase="App" />
-    <Compile Include="..\TotkSync.App\Pages\Home\SaveCardPresenter.cs" LinkBase="App" />
-    <Compile Include="..\TotkSync.App\Pages\Home\SaveCardModel.cs" LinkBase="App" />
-    <Compile Include="..\TotkSync.App\Services\RecoveryLog.cs" LinkBase="App" />
+    <ProjectReference Include="..\TotkSync.Presentation\TotkSync.Presentation.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />
     <None Include="..\..\contracts\**" LinkBase="contracts" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Fixtures\**" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

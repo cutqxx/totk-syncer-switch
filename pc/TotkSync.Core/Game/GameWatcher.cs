@@ -25,6 +25,12 @@ public sealed class GameWatcher(
 
     public event Action? PcSaveHasNewProgress;
 
+    /// <summary>Raised by the polling loop after every tick, errors included (tests wait for it instead of sleeping).</summary>
+    internal event Action? TickFinished;
+
+    /// <summary>Raised when a tick has to wait for the one still running (tests wait for it instead of sleeping).</summary>
+    internal event Action? TickQueued;
+
     public Task Start() => Task.Run(() => RunAsync(_stop.Token));
 
     public void Dispose() => _stop.Cancel();
@@ -35,9 +41,11 @@ public sealed class GameWatcher(
         try
         {
             await TickSurvivingErrorsAsync(ct);
+            TickFinished?.Invoke();
             while (await timer.WaitForNextTickAsync(ct))
             {
                 await TickSurvivingErrorsAsync(ct);
+                TickFinished?.Invoke();
             }
         }
         catch (OperationCanceledException)
@@ -70,7 +78,11 @@ public sealed class GameWatcher(
 
     public async Task TickAsync(CancellationToken ct)
     {
-        await _tickLock.WaitAsync(ct);
+        if (!_tickLock.Wait(0))
+        {
+            TickQueued?.Invoke();
+            await _tickLock.WaitAsync(ct);
+        }
         try
         {
             await ObserveAsync(ct);
@@ -106,7 +118,10 @@ public sealed class GameWatcher(
             {
                 return;
             }
-            recovery?.RunHoldingGate();
+            if (recovery is not null)
+            {
+                await Task.Run(recovery.RunHoldingGate, CancellationToken.None);
+            }
             await cache.RefreshAsync();
         }
         if (cache.Current is SaveStatus.Found { Sync: SyncStatus.PcHasNewProgress })

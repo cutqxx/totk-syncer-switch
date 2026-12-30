@@ -5,7 +5,7 @@
       xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
     <controls:PageFrame Title="Settings">
         <StackPanel>
-            <ui:TextBlock FontTypography="BodyStrong" Text="Game" />
+            <ui:TextBlock Style="{StaticResource SectionHeader}" Text="Game" />
 
             <ui:CardControl Margin="{StaticResource Space.TopS}" Icon="{ui:SymbolIcon Folder24}">
                 <ui:CardControl.Header>
@@ -48,7 +48,7 @@
             </ui:CardControl>
             <controls:FieldError Message="{Binding SaveFolderError}" />
 
-            <ui:TextBlock Margin="{StaticResource Space.TopXL}" FontTypography="BodyStrong" Text="Network" />
+            <ui:TextBlock Margin="{StaticResource Space.TopXL}" Style="{StaticResource SectionHeader}" Text="Network" />
 
             <ui:CardControl Margin="{StaticResource Space.TopS}" Icon="{ui:SymbolIcon Server24}">
                 <ui:CardControl.Header>
@@ -71,7 +71,7 @@
                         Message="Save switch-config.json again."
                         Severity="Informational" />
 
-            <ui:TextBlock Margin="{StaticResource Space.TopXL}" FontTypography="BodyStrong" Text="Backups" />
+            <ui:TextBlock Margin="{StaticResource Space.TopXL}" Style="{StaticResource SectionHeader}" Text="Backups" />
 
             <ui:CardControl Margin="{StaticResource Space.TopS}" Icon="{ui:SymbolIcon Archive24}">
                 <ui:CardControl.Header>
@@ -87,7 +87,30 @@
             </ui:CardControl>
             <controls:FieldError Message="{Binding KeepBackupsError}" />
 
-            <ui:TextBlock Margin="{StaticResource Space.TopXL}" FontTypography="BodyStrong" Text="About" />
+            <ui:TextBlock Margin="{StaticResource Space.TopXL}" Style="{StaticResource SectionHeader}" Text="Appearance" />
+
+            <ui:CardControl Margin="{StaticResource Space.TopS}" Icon="{ui:SymbolIcon WeatherSunny24}">
+                <ui:CardControl.Header>
+                    <controls:SettingHeader Title="Sky" Description="The sky behind the pages. Auto follows the time of day." />
+                </ui:CardControl.Header>
+                <ComboBox MinWidth="220"
+                          AutomationProperties.Name="Sky"
+                          DisplayMemberPath="Label"
+                          ItemsSource="{Binding SkyOptions}"
+                          SelectedItem="{Binding SelectedSky, Mode=TwoWay}" />
+            </ui:CardControl>
+
+            <ui:CardControl Margin="{StaticResource Space.TopS}" Icon="{ui:SymbolIcon Sparkle24}">
+                <ui:CardControl.Header>
+                    <controls:SettingHeader Title="Animate the background"
+                                            Description="{Binding AnimateBackgroundDescription}" />
+                </ui:CardControl.Header>
+                <ui:ToggleSwitch AutomationProperties.Name="Animate the background"
+                                 IsChecked="{Binding AnimateBackground, Mode=TwoWay}" />
+            </ui:CardControl>
+            <controls:FieldError Message="{Binding AppearanceError}" />
+
+            <ui:TextBlock Margin="{StaticResource Space.TopXL}" Style="{StaticResource SectionHeader}" Text="About" />
 
             <ui:CardControl Margin="{StaticResource Space.TopS}" Icon="{ui:SymbolIcon Info24}">
                 <ui:CardControl.Header>
@@ -99,9 +122,6 @@
                            Icon="{ui:SymbolIcon FolderOpen24}" />
             </ui:CardControl>
             <controls:FieldError Message="{Binding DataFolderError}" />
-            <ui:TextBlock Margin="{StaticResource Space.TopS}"
-                          Style="{StaticResource CaptionText}"
-                          Text="Follows your Windows light or dark theme." />
         </StackPanel>
     </controls:PageFrame>
 </Page>

@@ -1,7 +1,7 @@
 <Page x:Class="TotkSync.App.Pages.Backups.BackupsPage"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-      xmlns:backups="clr-namespace:TotkSync.App.Pages.Backups"
+      xmlns:backups="clr-namespace:TotkSync.App.Pages.Backups;assembly=TotkSync.Presentation"
       xmlns:controls="clr-namespace:TotkSync.App.Controls"
       xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
     <controls:PageFrame Title="Backups">
@@ -28,18 +28,28 @@
                         Severity="Warning"
                         Title="Couldn't list the backups" />
 
+            <ui:InfoBar Margin="{StaticResource Space.TopM}"
+                        IsClosable="True"
+                        IsOpen="{Binding IsRestoreOutcomeOpen, Mode=TwoWay}"
+                        Message="{Binding RestoreMessage}"
+                        Severity="{Binding RestoreSeverity}"
+                        Title="{Binding RestoreTitle}" />
+
             <controls:EmptyState Title="No backups yet"
                                  Body="A backup of your PC save is made automatically before the Switch replaces it."
                                  Symbol="Archive24"
                                  Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}" />
 
-            <ListView Margin="{StaticResource Space.TopM}"
+            <Border Margin="{StaticResource Space.TopM}"
+                    Style="{StaticResource GlassPanel}"
+                    Visibility="{Binding HasRows, Converter={StaticResource BoolToVisibility}}">
+            <ListView controls:WheelScroll.PassToParent="True"
                       AutomationProperties.Name="PC save backups, newest first"
+                      ItemContainerStyle="{StaticResource GlassListViewItem}"
                       ItemsSource="{Binding Rows}"
-                      ScrollViewer.VerticalScrollBarVisibility="Disabled"
-                      Visibility="{Binding HasRows, Converter={StaticResource BoolToVisibility}}">
+                      Style="{StaticResource GlassListView}">
                 <ListView.View>
-                    <GridView>
+                    <GridView ColumnHeaderContainerStyle="{StaticResource GlassColumnHeader}">
                         <GridViewColumn Width="150" Header="Date">
                             <GridViewColumn.CellTemplate>
                                 <DataTemplate DataType="{x:Type backups:BackupRowModel}">
@@ -61,6 +71,18 @@
                                 </DataTemplate>
                             </GridViewColumn.CellTemplate>
                         </GridViewColumn>
+                        <GridViewColumn Width="130" Header="">
+                            <GridViewColumn.CellTemplate>
+                                <DataTemplate DataType="{x:Type backups:BackupRowModel}">
+                                    <ui:Button Appearance="Secondary"
+                                               AutomationProperties.Name="{Binding RestoreAutomationName}"
+                                               Command="{Binding DataContext.RestoreCommand, RelativeSource={RelativeSource AncestorType=ListView}}"
+                                               CommandParameter="{Binding}"
+                                               Content="Restore"
+                                               Icon="{ui:SymbolIcon ArrowUndo24}" />
+                                </DataTemplate>
+                            </GridViewColumn.CellTemplate>
+                        </GridViewColumn>
                         <GridViewColumn Width="330" Header="File">
                             <GridViewColumn.CellTemplate>
                                 <DataTemplate DataType="{x:Type backups:BackupRowModel}">
@@ -74,6 +96,7 @@
                     </GridView>
                 </ListView.View>
             </ListView>
+            </Border>
 
             <ui:TextBlock Margin="{StaticResource Space.TopM}"
                           Style="{StaticResource CaptionText}"

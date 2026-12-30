@@ -17,7 +17,7 @@ public class RecoveryLogTests : IDisposable
         RecoveryLog.Append(path, ["note one"]);
 
         var text = File.ReadAllText(path);
-        Assert.Contains("Startup recovery:\nnote one\n", text);
+        Assert.Contains("Leftover recovery:\nnote one\n", text);
     }
 
     [Fact]
@@ -29,7 +29,7 @@ public class RecoveryLogTests : IDisposable
 
         var text = File.ReadAllText(path);
         Assert.Contains("Deferred recovery:\nnote\n", text);
-        Assert.DoesNotContain("Startup recovery", text);
+        Assert.DoesNotContain("Leftover recovery", text);
     }
 
     [Fact]

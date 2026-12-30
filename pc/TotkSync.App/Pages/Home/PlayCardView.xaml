@@ -12,7 +12,9 @@
             </Grid.ColumnDefinitions>
 
             <StackPanel Grid.Column="0" Margin="{StaticResource Space.RightM}" VerticalAlignment="Center">
-                <ui:TextBlock FontTypography="Subtitle" Text="Tears of the Kingdom" />
+                <TextBlock FontSize="26"
+                           Style="{StaticResource DisplayText}"
+                           Text="Tears of the Kingdom" />
                 <TextBlock Margin="{StaticResource Space.TopXS}"
                            AutomationProperties.Name="Game folder"
                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
@@ -22,6 +24,31 @@
             </StackPanel>
 
             <StackPanel Grid.Column="1" HorizontalAlignment="Right">
+                <Grid>
+                <!--  A ring that breathes out from Play while it can be pressed and the sky is moving.  -->
+                <Border x:Name="PlayHalo"
+                        BorderBrush="{StaticResource TotkAccentBrush}"
+                        BorderThickness="2"
+                        CornerRadius="8"
+                        IsHitTestVisible="False"
+                        Opacity="0"
+                        RenderTransformOrigin="0.5,0.5"
+                        Visibility="{Binding IsHaloOn, Converter={StaticResource BoolToVisibility}}">
+                    <Border.RenderTransform>
+                        <ScaleTransform />
+                    </Border.RenderTransform>
+                    <Border.Triggers>
+                        <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                            <BeginStoryboard>
+                                <Storyboard RepeatBehavior="Forever" Timeline.DesiredFrameRate="30">
+                                    <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.55" To="0" Duration="0:0:2.4" />
+                                    <DoubleAnimation Storyboard.TargetProperty="RenderTransform.ScaleX" From="1" To="1.12" Duration="0:0:2.4" />
+                                    <DoubleAnimation Storyboard.TargetProperty="RenderTransform.ScaleY" From="1" To="1.35" Duration="0:0:2.4" />
+                                </Storyboard>
+                            </BeginStoryboard>
+                        </EventTrigger>
+                    </Border.Triggers>
+                </Border>
                 <ui:Button x:Name="PlayButton"
                            MinWidth="200"
                            MinHeight="56"
@@ -29,6 +56,12 @@
                            Appearance="Primary"
                            Command="{Binding PlayCommand}"
                            IsEnabled="{Binding Card.IsEnabled}">
+                    <ui:Button.Effect>
+                        <DropShadowEffect BlurRadius="26"
+                                          Opacity="{Binding GlowOpacity}"
+                                          ShadowDepth="0"
+                                          Color="{StaticResource TotkAccentColor}" />
+                    </ui:Button.Effect>
                     <StackPanel Orientation="Horizontal">
                         <ui:SymbolIcon FontSize="24"
                                        Symbol="Play24"
@@ -46,6 +79,7 @@
                                     Text="{Binding Card.AccessLabel}" />
                     </StackPanel>
                 </ui:Button>
+                </Grid>
                 <TextBlock Margin="{StaticResource Space.TopS}"
                            MaxWidth="280"
                            AutomationProperties.LiveSetting="Polite"
@@ -53,6 +87,47 @@
                            Text="{Binding Card.Caption}"
                            TextWrapping="Wrap"
                            Visibility="{Binding Card.HasCaption, Converter={StaticResource BoolToVisibility}}" />
+
+                <ui:Button x:Name="UpdateButton"
+                           Margin="{StaticResource Space.TopS}"
+                           HorizontalAlignment="Stretch"
+                           Appearance="Secondary"
+                           AutomationProperties.HelpText="{Binding Update.ToolTip}"
+                           Command="{Binding UpdateRecompCommand}"
+                           Content="{Binding Update.Label}"
+                           Icon="{ui:SymbolIcon ArrowDownload24}"
+                           IsEnabled="{Binding Update.IsEnabled}"
+                           ToolTipService.ShowOnDisabled="True">
+                    <ui:Button.ToolTip>
+                        <ToolTip Content="{Binding Update.ToolTip}"
+                                 Visibility="{Binding Update.HasToolTip, Converter={StaticResource BoolToVisibility}}" />
+                    </ui:Button.ToolTip>
+                </ui:Button>
+                <StackPanel Margin="{StaticResource Space.TopXS}"
+                            MaxWidth="280"
+                            Visibility="{Binding Update.IsProgressVisible, Converter={StaticResource BoolToVisibility}}">
+                    <ProgressBar Height="4"
+                                 AutomationProperties.Name="Update download"
+                                 Maximum="100"
+                                 Value="{Binding Update.Percent, Mode=OneWay}" />
+                    <DockPanel Margin="{StaticResource Space.TopXS}">
+                        <ui:Button Appearance="Transparent"
+                                   Command="{Binding CancelUpdateCommand}"
+                                   Content="Cancel"
+                                   DockPanel.Dock="Right" />
+                        <TextBlock VerticalAlignment="Center"
+                                   AutomationProperties.LiveSetting="Polite"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                   Text="{Binding Update.ProgressText}" />
+                    </DockPanel>
+                </StackPanel>
+                <TextBlock Margin="{StaticResource Space.TopXS}"
+                           MaxWidth="280"
+                           AutomationProperties.LiveSetting="Assertive"
+                           Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                           Text="{Binding Update.Error}"
+                           TextWrapping="Wrap"
+                           Visibility="{Binding Update.HasError, Converter={StaticResource BoolToVisibility}}" />
             </StackPanel>
         </Grid>
     </ui:Card>

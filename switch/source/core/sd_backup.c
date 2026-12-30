@@ -16,7 +16,19 @@
 
 static const char *reason_tag(sd_backup_reason_t reason)
 {
-    return reason == SD_BACKUP_MANUAL ? "manual" : "before-pull";
+    switch (reason) {
+    case SD_BACKUP_MANUAL: return "manual";
+    case SD_BACKUP_BEFORE_PULL: return "before-pull";
+    default: return "before-restore";
+    }
+}
+
+static const char *reason_label(const char *tag)
+{
+    if (strcmp(tag, "manual.zip") == 0) {
+        return "Manual backup";
+    }
+    return strcmp(tag, "before-pull.zip") == 0 ? "Before Get from PC" : "Before a restore";
 }
 
 static void backup_dir(const char *sd_root, char *out, size_t out_size)
@@ -154,7 +166,7 @@ bool sd_backup_is_own_name(const char *name)
         return false;
     }
     const char *tag = at + 16;
-    return strcmp(tag, "manual.zip") == 0 || strcmp(tag, "before-pull.zip") == 0;
+    return strcmp(tag, "manual.zip") == 0 || strcmp(tag, "before-pull.zip") == 0 || strcmp(tag, "before-restore.zip") == 0;
 }
 
 static int compare_names_newest_first(const void *left, const void *right)
@@ -254,6 +266,48 @@ bool sd_backup_write(const file_ops_t *ops, const char *sd_root, const struct tm
 bool sd_backup_read(const char *sd_root, const char *name, body_t *out)
 {
     char path[BACKUP_PATH_SIZE];
+    if (!sd_backup_is_own_name(name)) {
+        return false; /* never a path of its own: only backups in our folder */
+    }
     backup_path(sd_root, name, "", path, sizeof path);
     return read_whole_file(path, out);
+}
+
+/* "totk-20261103-142501-manual.zip" -> "2026-11-03 14:25  Manual backup" (the name is already checked). */
+static void label_of(const char *name, char *out, size_t out_size)
+{
+    const char *at = name + strlen(NAME_PREFIX);
+    snprintf(out, out_size, "%.4s-%.2s-%.2s %.2s:%.2s  %s", at, at + 4, at + 6, at + 9, at + 11, reason_label(at + 16));
+}
+
+int sd_backup_list(const char *sd_root, sd_backup_entry_t *out, int max)
+{
+    char dir_path[TS_PATH_SIZE];
+    backup_dir(sd_root, dir_path, sizeof dir_path);
+    DIR *dir = opendir(dir_path);
+    if (dir == NULL) {
+        return 0;
+    }
+    char *names[MAX_LISTED_BACKUPS];
+    int count = 0;
+    for (struct dirent *item = readdir(dir); item != NULL && count < MAX_LISTED_BACKUPS; item = readdir(dir)) {
+        if (sd_backup_is_own_name(item->d_name)) {
+            names[count] = malloc(strlen(item->d_name) + 1);
+            if (names[count] != NULL) {
+                strcpy(names[count++], item->d_name);
+            }
+        }
+    }
+    closedir(dir);
+    qsort(names, (size_t)count, sizeof names[0], compare_names_newest_first);
+    int listed = 0;
+    for (int i = 0; i < count; i++) {
+        if (listed < max) {
+            snprintf(out[listed].name, sizeof out[listed].name, "%s", names[i]);
+            label_of(names[i], out[listed].label, sizeof out[listed].label);
+            listed++;
+        }
+        free(names[i]);
+    }
+    return listed;
 }

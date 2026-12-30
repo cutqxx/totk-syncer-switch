@@ -1,5 +1,6 @@
 using TotkSync.App.Pages.Backups;
 using TotkSync.Core.Backups;
+using TotkSync.Core.Sync;
 
 namespace TotkSync.Tests.App;
 
@@ -64,5 +65,63 @@ public class BackupPresenterTests
     public void Footer_states_how_many_newest_backups_are_kept(int keep)
     {
         Assert.Equal($"Keeping the {keep} newest backups. Change this in Settings.", BackupPresenter.KeepingText(keep));
+    }
+
+    [Fact]
+    public void A_backup_made_before_a_restore_says_so()
+    {
+        Assert.Equal("Before restoring a backup", BackupPresenter.ToRow(Entry("before-restore")).ReasonText);
+    }
+
+    [Fact]
+    public void The_restore_question_names_the_backup_and_promises_a_backup_of_the_current_save()
+    {
+        var text = BackupPresenter.ConfirmText(BackupPresenter.ToRow(Entry()));
+
+        Assert.Equal(
+            "The PC save will be replaced with the backup from 2026-11-03 14:25 (Before save from Switch). "
+            + "The current PC save is backed up first, so you can go back to it.",
+            text);
+    }
+
+    [Fact]
+    public void A_restore_names_the_backup_of_the_save_it_replaced()
+    {
+        var outcome = BackupPresenter.Outcome(
+            new RestoreResult.Restored("pc-20261107-103015-before-restore.zip"), BackupPresenter.ToRow(Entry()));
+
+        Assert.Equal(RestoreOutcomeKind.Success, outcome.Kind);
+        Assert.Equal("Backup restored", outcome.Title);
+        Assert.Equal(
+            "The PC save is now the backup from 2026-11-03 14:25. The save it replaced is backed up as pc-20261107-103015-before-restore.zip.",
+            outcome.Message);
+    }
+
+    public static TheoryData<RestoreResult, RestoreOutcomeKind, string> Refusals => new()
+    {
+        { new RestoreResult.Unchanged(), RestoreOutcomeKind.Informational, "The PC save already matches this backup." },
+        { new RestoreResult.GameRunning(), RestoreOutcomeKind.Warning, "TotK is running. Close it, then restore the backup." },
+        { new RestoreResult.Busy(), RestoreOutcomeKind.Warning, "Wait until it finishes, then restore the backup." },
+        {
+            new RestoreResult.NoSave(), RestoreOutcomeKind.Warning,
+            "Start TotK on the PC once so it creates its save folder, then restore the backup."
+        },
+        {
+            new RestoreResult.BadBackup("the backup is damaged: bad CRC"), RestoreOutcomeKind.Error,
+            "The backup is damaged: bad CRC. The PC save was not changed."
+        },
+        {
+            new RestoreResult.Failed("backup failed, PC save not changed: disk full"), RestoreOutcomeKind.Error,
+            "Backup failed, PC save not changed: disk full."
+        },
+    };
+
+    [Theory]
+    [MemberData(nameof(Refusals))]
+    public void Every_other_restore_result_says_what_happened_and_what_to_do(RestoreResult result, RestoreOutcomeKind kind, string message)
+    {
+        var outcome = BackupPresenter.Outcome(result, BackupPresenter.ToRow(Entry()));
+
+        Assert.Equal((kind, message), (outcome.Kind, outcome.Message));
     }
 }

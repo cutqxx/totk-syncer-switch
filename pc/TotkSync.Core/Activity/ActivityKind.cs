@@ -23,5 +23,6 @@ public enum ActivityKind
     FingerprintMismatch,
     BadRequest,
     ReadFailed,
+    SeveralSaves,
     Other,
 }

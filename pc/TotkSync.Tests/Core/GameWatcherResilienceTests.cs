@@ -75,8 +75,10 @@ public class GameWatcherResilienceTests : IDisposable
         Assert.True(game.FirstCallEntered.Wait(TimeSpan.FromSeconds(10)));
 
         game.Running = false;
+        var queued = new Signal();
+        watcher.TickQueued += queued.Raise;
         var second = Task.Run(() => watcher.TickAsync(CancellationToken.None));
-        await Task.Delay(100);
+        await queued.WaitForAsync(1); /* the second tick waits for the first one */
         game.ReleaseFirstCall.Set();
         await Task.WhenAll(first, second);
 
@@ -100,8 +102,10 @@ public class GameWatcherResilienceTests : IDisposable
         var before = rig.Cache.Current;
         _gate.TryEnter(out var write);
         rig.Game.Running = false;
+        var gateWaits = new Signal();
+        _gate.WaitStarted += gateWaits.Raise;
         var tick = watcher.TickAsync(CancellationToken.None);
-        await Task.Delay(100);
+        await gateWaits.WaitForAsync(1);
 
         rig.Game.Running = true;
         write.Dispose();
@@ -118,8 +122,10 @@ public class GameWatcherResilienceTests : IDisposable
         var errors = new List<Exception>();
         var time = new FakeTimeProvider();
         using var watcher = await NewWatcherAsync(game, time, errors.Add);
+        var ticks = new Signal();
+        watcher.TickFinished += ticks.Raise;
         var loop = watcher.Start();
-        await Task.Delay(100);
+        await ticks.WaitForAsync(1); /* the first poll threw and was reported */
 
         game.Running = true;
         await AdvanceUntilAsync(time, () => _runningChanges.Count > 0);
@@ -135,8 +141,10 @@ public class GameWatcherResilienceTests : IDisposable
     {
         var errors = new List<Exception>();
         using var watcher = await NewWatcherAsync(new FakeGameProcess(), onError: errors.Add);
+        var ticks = new Signal();
+        watcher.TickFinished += ticks.Raise;
         var loop = watcher.Start();
-        await Task.Delay(100);
+        await ticks.WaitForAsync(1);
 
         watcher.Dispose();
         await loop;

@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="clr-namespace:TotkSync.App.Controls"
              xmlns:home="clr-namespace:TotkSync.App.Pages.Home"
+             xmlns:cards="clr-namespace:TotkSync.App.Pages.Home;assembly=TotkSync.Presentation"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
              Focusable="False">
     <UserControl.Resources>
@@ -10,13 +11,13 @@
             <Setter Property="FontSize" Value="20" />
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
             <Style.Triggers>
-                <DataTrigger Binding="{Binding Card.Tone}" Value="{x:Static home:StatusTone.Success}">
+                <DataTrigger Binding="{Binding Card.Tone}" Value="{x:Static cards:StatusTone.Success}">
                     <Setter Property="Foreground" Value="{DynamicResource SystemFillColorSuccessBrush}" />
                 </DataTrigger>
-                <DataTrigger Binding="{Binding Card.Tone}" Value="{x:Static home:StatusTone.Caution}">
+                <DataTrigger Binding="{Binding Card.Tone}" Value="{x:Static cards:StatusTone.Caution}">
                     <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
                 </DataTrigger>
-                <DataTrigger Binding="{Binding Card.Tone}" Value="{x:Static home:StatusTone.Attention}">
+                <DataTrigger Binding="{Binding Card.Tone}" Value="{x:Static cards:StatusTone.Attention}">
                     <Setter Property="Foreground" Value="{DynamicResource SystemFillColorAttentionBrush}" />
                 </DataTrigger>
             </Style.Triggers>
@@ -102,7 +103,7 @@
                       ItemsSource="{Binding Card.Candidates}"
                       Visibility="{Binding Card.IsSeveral, Converter={StaticResource BoolToVisibility}}">
             <ItemsControl.ItemTemplate>
-                <DataTemplate DataType="{x:Type home:CandidateRow}">
+                <DataTemplate DataType="{x:Type cards:CandidateRow}">
                     <Grid Margin="{StaticResource Space.TopS}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />

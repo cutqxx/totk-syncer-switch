@@ -8,6 +8,9 @@ public sealed class TransferGate
 
     public event Action<bool>? BusyChanged;
 
+    /// <summary>Raised when a caller starts waiting in <see cref="EnterAsync"/> (tests wait for it instead of sleeping).</summary>
+    internal event Action? WaitStarted;
+
     public bool TryEnter(out IDisposable lease)
     {
         var isEntered = _semaphore.Wait(0);
@@ -21,7 +24,11 @@ public sealed class TransferGate
 
     public async Task<IDisposable> EnterAsync(CancellationToken ct)
     {
-        await _semaphore.WaitAsync(ct);
+        if (!_semaphore.Wait(0))
+        {
+            WaitStarted?.Invoke();
+            await _semaphore.WaitAsync(ct);
+        }
         BusyChanged?.Invoke(true);
         return new Lease(this);
     }

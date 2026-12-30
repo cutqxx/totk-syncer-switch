@@ -8,6 +8,10 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
   <ItemGroup>
+    <Resource Include="Resources\Fonts\Cinzel.ttf" />
+    <None Include="Resources\Fonts\OFL.txt" CopyToOutputDirectory="PreserveNewest" Link="Licenses\Cinzel-OFL.txt" />
+  </ItemGroup>
+  <ItemGroup>
     <PackageReference Include="WPF-UI" />
     <PackageReference Include="CommunityToolkit.Mvvm" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
@@ -15,5 +19,6 @@
   <ItemGroup>
     <ProjectReference Include="..\TotkSync.Core\TotkSync.Core.csproj" />
     <ProjectReference Include="..\TotkSync.Server\TotkSync.Server.csproj" />
+    <ProjectReference Include="..\TotkSync.Presentation\TotkSync.Presentation.csproj" />
   </ItemGroup>
 </Project>

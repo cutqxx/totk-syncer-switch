@@ -1,0 +1,31 @@
+{
+  "tag_name": "v0.4.1",
+  "name": "v0.4.1",
+  "draft": false,
+  "prerelease": false,
+  "html_url": "https://github.com/valentderah/totk-pc-recomp/releases/tag/v0.4.1",
+  "published_at": "2026-11-15T16:45:04Z",
+  "assets": [
+    {
+      "name": "TotK-Setup-0.4.1-windows.zip",
+      "size": 166031600,
+      "content_type": "application/x-zip-compressed",
+      "digest": "sha256:5b1ebd4285167e80ec0a7ee2a5c0ec85540cbeea8c83234067a76f83f7a33ee8",
+      "browser_download_url": "https://github.com/valentderah/totk-pc-recomp/releases/download/v0.4.1/TotK-Setup-0.4.1-windows.zip"
+    },
+    {
+      "name": "TotK-Setup-0.4.1-x86_64-pgo.AppImage",
+      "size": 247659000,
+      "content_type": "application/octet-stream",
+      "digest": "sha256:cb91aa7d5c90a42be4de896cc2f995220d1d40bca9b8ca96088a161654a8d1f6",
+      "browser_download_url": "https://github.com/valentderah/totk-pc-recomp/releases/download/v0.4.1/TotK-Setup-0.4.1-x86_64-pgo.AppImage"
+    },
+    {
+      "name": "TotK-Setup-0.4.1-x86_64.AppImage",
+      "size": 230656504,
+      "content_type": "application/octet-stream",
+      "digest": "sha256:5edc6c9623419fbfde83c7e7fd7b9e00bb604c5291a27b200faedfd3581e68c1",
+      "browser_download_url": "https://github.com/valentderah/totk-pc-recomp/releases/download/v0.4.1/TotK-Setup-0.4.1-x86_64.AppImage"
+    }
+  ]
+}

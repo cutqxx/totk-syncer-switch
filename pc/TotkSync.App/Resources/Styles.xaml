@@ -5,8 +5,32 @@
                     xmlns:home="clr-namespace:TotkSync.App.Pages.Home">
 
     <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+
+    <!--  The launcher's own accent; App applies it to WPF-UI at start, the sky uses it for the shrine.  -->
+    <Color x:Key="TotkAccentColor">#5EE6C1</Color>
+    <SolidColorBrush x:Key="TotkAccentBrush" Color="{StaticResource TotkAccentColor}" />
+
+    <!--  Cinzel (SIL Open Font License, Resources/Fonts/OFL.txt): page titles and the game name only.  -->
+    <FontFamily x:Key="DisplayFont">pack://application:,,,/TotkSync;component/Resources/Fonts/#Cinzel</FontFamily>
+
+    <Style x:Key="DisplayText" TargetType="{x:Type TextBlock}">
+        <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
     <controls:InvertedBoolToVisibilityConverter x:Key="InvertedBoolToVisibility" />
     <home:SaveCardIconConverter x:Key="SaveCardIconToSymbol" />
+
+    <!--  A section title that sits on the sky, not on a card: always light, with a soft shadow.  -->
+    <Style x:Key="SectionHeader" TargetType="{x:Type ui:TextBlock}">
+        <Setter Property="FontTypography" Value="BodyStrong" />
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+        <Setter Property="Effect">
+            <Setter.Value>
+                <DropShadowEffect BlurRadius="8" Opacity="0.7" ShadowDepth="0" Color="Black" />
+            </Setter.Value>
+        </Setter>
+    </Style>
 
     <Style x:Key="CaptionText" TargetType="{x:Type ui:TextBlock}">
         <Setter Property="FontTypography" Value="Caption" />
@@ -21,21 +45,22 @@
     </Style>
 
     <Style TargetType="{x:Type controls:PageFrame}">
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type controls:PageFrame}">
-                    <ScrollViewer VerticalScrollBarVisibility="Auto">
                         <Grid Margin="{StaticResource Space.PagePadding}">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" MaxWidth="1080" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel>
-                                <ui:TextBlock FontTypography="Title" Text="{TemplateBinding Title}" />
+                                <TextBlock FontSize="30"
+                                           Style="{StaticResource DisplayText}"
+                                           Text="{TemplateBinding Title}" />
                                 <ContentPresenter Margin="{StaticResource Space.TopL}" />
                             </StackPanel>
                         </Grid>
-                    </ScrollViewer>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>

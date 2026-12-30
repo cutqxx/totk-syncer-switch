@@ -10,6 +10,19 @@ public sealed class BackupStore(string dir, IFileOps ops, TimeProvider time)
 
     public BackupFile CreateRecovered(string saveDir) => Create(saveDir, BackupName.FirstFreeRecovered);
 
+    public BackupFile CreateBeforeRestore(string saveDir) => Create(saveDir, BackupName.FirstFreeBeforeRestore);
+
+    /// <summary>The bytes of one of this store's backups; null when the name is not a backup name or the file is gone.</summary>
+    public byte[]? Read(string name)
+    {
+        if (!BackupName.IsBackup(name))
+        {
+            return null;
+        }
+        var path = Path.Combine(dir, name);
+        return File.Exists(path) ? File.ReadAllBytes(path) : null;
+    }
+
     public IReadOnlyList<BackupEntry> List()
     {
         return ListBackupNames()

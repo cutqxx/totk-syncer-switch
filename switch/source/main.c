@@ -11,6 +11,7 @@
 #include "main_screen.h"
 #include "pc_status.h"
 #include "ports.h"
+#include "restore_from_sd.h"
 #include "save_fs.h"
 #include "send_to_pc.h"
 #include "system_nx.h"
@@ -72,6 +73,14 @@ static void pull_and_show_result(const sync_env_t *env, const config_t *cfg, pc_
     show_result(cfg, status, result.message);
 }
 
+static void restore_and_show_result(const sync_env_t *env, const config_t *cfg, const pc_status_t *status)
+{
+    restore_result_t result;
+    ui_draw_screen(TXT_RESTORE_TITLE "\n");
+    restore_from_sd(env, cfg, &result);
+    show_result(cfg, status, result.message);
+}
+
 static void wait_for_exit(PadState *pad)
 {
     while (appletMainLoop()) {
@@ -87,7 +96,12 @@ static void run_connected_loop(PadState *pad, const config_t *cfg)
 {
     const net_port_t net = { .ctx = NULL, .perform = http_curl_perform };
     const clock_port_t clock = { .ctx = NULL, .now_local = clock_now_local, .sleep_seconds = clock_sleep_seconds };
-    const ui_port_t ui = { .ctx = pad, .show_line = ui_show_line, .choose_account = ui_choose_account, .confirm = ui_confirm };
+    const ui_port_t ui = { .ctx = pad,
+                           .show_line = ui_show_line,
+                           .choose_account = ui_choose_account,
+                           .choose_item = ui_choose_item,
+                           .show_progress = ui_show_progress,
+                           .confirm = ui_confirm };
     const console_port_t console = { .ctx = NULL,
                                      .find_game_process = system_nx_find_game_process,
                                      .list_accounts_with_save = system_nx_list_accounts_with_save,
@@ -96,7 +110,8 @@ static void run_connected_loop(PadState *pad, const config_t *cfg)
                                      .mount_save_readwrite = save_fs_mount_readwrite,
                                      .commit_save = save_fs_commit,
                                      .read_save_space = save_fs_read_space,
-                                     .set_home_blocked = system_nx_set_home_blocked };
+                                     .set_home_blocked = system_nx_set_home_blocked,
+                                     .set_keep_awake = system_nx_set_keep_awake };
     log_sink_t log;
     log_sink_init(&log, SD_ROOT, cfg->token);
     const sync_env_t env = { &net, &clock, &ui, &log, &console, file_ops_stdio(), SD_ROOT };
@@ -121,6 +136,9 @@ static void run_connected_loop(PadState *pad, const config_t *cfg)
         }
         if (pressed & HidNpadButton_Y) {
             backup_and_show_result(&env, cfg, &status);
+        }
+        if (pressed & HidNpadButton_L) {
+            restore_and_show_result(&env, cfg, &status);
         }
         consoleUpdate(NULL);
     }

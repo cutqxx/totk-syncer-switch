@@ -17,6 +17,9 @@ public sealed class AppDataPaths(string root)
     /// <summary>Downloaded and unpacked totk-pc-recomp installers.</summary>
     public string RecompDir => Path.Combine(Root, "recomp");
 
+    /// <summary>Downloaded launcher updates.</summary>
+    public string UpdatesDir => Path.Combine(Root, "updates");
+
     public static AppDataPaths ForCurrentUser()
     {
         var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);

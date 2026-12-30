@@ -7,6 +7,7 @@ using TotkSync.App.Pages.Activity;
 using TotkSync.App.Services;
 using TotkSync.Core.Backups;
 using TotkSync.Core.Game;
+using TotkSync.Core.LauncherUpdate;
 using TotkSync.Core.Replace;
 using TotkSync.Core.Saves;
 using TotkSync.Core.Settings;
@@ -19,6 +20,7 @@ namespace TotkSync.App;
 public partial class App : Application
 {
     private ServiceProvider? _services;
+    private bool _hadUnhandledError;
 
     public App()
     {
@@ -37,6 +39,11 @@ public partial class App : Application
             return;
         }
         _services = Composition.Build(paths, settings);
+        if (!await OpenWindowAsync(_services, LauncherArguments.IsFirstStartAfterUpdate(e.Args)))
+        {
+            Shutdown(1);
+            return;
+        }
         await StartAsync(_services);
     }
 
@@ -58,24 +65,53 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        var ready = _services?.GetRequiredService<LauncherUpdater>().Status as LauncherUpdateStatus.ReadyToRestart;
+        var handover = _services?.GetRequiredService<LauncherHandover>();
         _services?.Dispose();
         base.OnExit(e);
+        if (ready is not null)
+        {
+            handover!.Start(ready, Environment.ProcessPath!, Environment.ProcessId);
+        }
+    }
+
+    /// <summary>
+    /// On the first start after an update the swap helper waits for the started marker. An error while the window
+    /// opens means a broken release: the launcher then quits before the server runs, and the helper rolls it back.
+    /// </summary>
+    private async Task<bool> OpenWindowAsync(IServiceProvider services, bool isFirstStartAfterUpdate)
+    {
+        await services.GetRequiredService<PendingRecovery>().EnsureAsync(CancellationToken.None);
+        services.GetRequiredService<MainWindow>().Show();
+        if (!isFirstStartAfterUpdate)
+        {
+            return true;
+        }
+        await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Background);
+        if (_hadUnhandledError)
+        {
+            return false;
+        }
+        var store = services.GetRequiredService<LauncherUpdateStore>();
+        Directory.CreateDirectory(store.Dir);
+        await File.WriteAllTextAsync(store.StartedMarker, AppVersion.Informational);
+        return true;
     }
 
     private static async Task StartAsync(IServiceProvider services)
     {
-        await services.GetRequiredService<PendingRecovery>().EnsureAsync(CancellationToken.None);
         var activityLoad = services.GetRequiredService<ActivityViewModel>().InitializeAsync();
-        services.GetRequiredService<MainWindow>().Show();
         await services.GetRequiredService<SaveStatusCache>().RefreshAsync();
         await services.GetRequiredService<ServerHost>().StartAsync();
         _ = services.GetRequiredService<GameWatcher>().Start();
         services.GetRequiredService<TotkSync.Core.Recomp.RecompUpdater>().Start();
+        services.GetRequiredService<LauncherUpdater>().Start();
         await activityLoad;
     }
 
-    private static void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
+    private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
+        _hadUnhandledError = true;
         UnhandledErrorReporter.Report(AppDataPaths.ForCurrentUser(), e.Exception);
         e.Handled = true;
     }

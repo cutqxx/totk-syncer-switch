@@ -1,0 +1,50 @@
+<UserControl x:Class="TotkSync.App.Pages.Home.LauncherUpdateView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:TotkSync.App.Controls"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+    <StackPanel>
+        <ui:InfoBar Title="The launcher was not updated"
+                    Margin="{StaticResource Space.BottomSM}"
+                    AutomationProperties.LiveSetting="Polite"
+                    IsClosable="True"
+                    IsOpen="{Binding IsNoticeOpen, Mode=TwoWay}"
+                    Message="{Binding Notice}"
+                    Severity="Warning" />
+        <ui:Card Margin="{StaticResource Space.BottomSM}"
+                 Visibility="{Binding Model.IsCardVisible, Converter={StaticResource BoolToVisibility}}">
+            <StackPanel>
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                        <ui:Button Command="{Binding ShowWhatsNewCommand}"
+                                   Content="What's new"
+                                   Visibility="{Binding Model.CanUpdate, Converter={StaticResource BoolToVisibility}}" />
+                        <ui:Button x:Name="UpdateLauncherButton"
+                                   Margin="{StaticResource Space.LeftS}"
+                                   Command="{Binding UpdateCommand}"
+                                   Content="Update and restart"
+                                   Icon="{ui:SymbolIcon ArrowDownload24}"
+                                   Visibility="{Binding Model.CanUpdate, Converter={StaticResource BoolToVisibility}}" />
+                        <ui:Button Command="{Binding CancelCommand}"
+                                   Content="Cancel"
+                                   Visibility="{Binding Model.IsDownloading, Converter={StaticResource BoolToVisibility}}" />
+                    </StackPanel>
+                    <ui:TextBlock VerticalAlignment="Center"
+                                  AutomationProperties.LiveSetting="Polite"
+                                  FontTypography="BodyStrong"
+                                  Text="{Binding Model.Title}"
+                                  TextWrapping="Wrap" />
+                </DockPanel>
+                <StackPanel Margin="{StaticResource Space.TopS}"
+                            Visibility="{Binding Model.IsDownloading, Converter={StaticResource BoolToVisibility}}">
+                    <ProgressBar Height="4"
+                                 AutomationProperties.Name="Launcher update download"
+                                 Maximum="100"
+                                 Value="{Binding Model.Percent, Mode=OneWay}" />
+                    <TextBlock Margin="{StaticResource Space.TopXS}" Text="{Binding Model.ProgressText}" />
+                </StackPanel>
+                <controls:FieldError Message="{Binding Model.Error}" />
+            </StackPanel>
+        </ui:Card>
+    </StackPanel>
+</UserControl>

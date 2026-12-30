@@ -122,6 +122,15 @@
                            Icon="{ui:SymbolIcon FolderOpen24}" />
             </ui:CardControl>
             <controls:FieldError Message="{Binding DataFolderError}" />
+
+            <ui:CardControl Margin="{StaticResource Space.TopS}" Icon="{ui:SymbolIcon ArrowDownload24}">
+                <ui:CardControl.Header>
+                    <controls:SettingHeader Title="Launcher updates" Description="{Binding LauncherUpdate.Model.AboutText}" />
+                </ui:CardControl.Header>
+                <ui:Button Command="{Binding LauncherUpdate.CheckCommand}"
+                           Content="Check for updates"
+                           IsEnabled="{Binding LauncherUpdate.Model.CanCheck}" />
+            </ui:CardControl>
         </StackPanel>
     </controls:PageFrame>
 </Page>

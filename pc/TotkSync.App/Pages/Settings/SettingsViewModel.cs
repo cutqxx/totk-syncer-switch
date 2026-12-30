@@ -79,7 +79,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty]
     public partial string AppearanceError { get; set; }
 
-    public string AboutTitle { get; } = $"TotK Save Sync {Version()}";
+    public string AboutTitle { get; } = AboutPresenter.Title(InformationalVersion());
 
     public string DataFolderText => $"Data folder: {_paths.Root} (settings, activity log, backups)";
 
@@ -205,9 +205,6 @@ public sealed partial class SettingsViewModel : ObservableObject
             : InvalidNumber;
     }
 
-    private static string Version()
-    {
-        var version = Assembly.GetExecutingAssembly().GetName().Version;
-        return version is null ? "" : $"{version.Major}.{version.Minor}.{version.Build}";
-    }
+    private static string? InformationalVersion() =>
+        Assembly.GetExecutingAssembly().GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
 }

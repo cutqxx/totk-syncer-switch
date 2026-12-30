@@ -1,0 +1,58 @@
+# Tests the PC launcher on every pull request. After a merge into main, also builds TotkSync.exe and publishes
+# it as release v1.0.<run number>, which the launcher offers as an update (docs/specs/totk-launcher-update-spec.md).
+name: launcher
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths:
+      - 'pc/**'
+      - 'contracts/**'
+      - '.github/workflows/launcher.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet test pc/TotkSync.slnx
+
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: windows-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    # One release at a time; a running one is never cut off halfway.
+    concurrency:
+      group: launcher-release
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build
+        run: dotnet publish pc/TotkSync.App/TotkSync.App.csproj -p:PublishProfile=win-x64 -p:LauncherBuildNumber=${{ github.run_number }}
+      - name: Collect the release files
+        id: files
+        run: ./.github/workflows/collect-release.ps1 -PublishDir pc/artifacts/publish -OutDir release -BuildNumber ${{ github.run_number }} -Commit ${{ github.sha }}
+      # gh uploads into a draft and publishes it only when every file is there.
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          gh release create "v${{ steps.files.outputs.version }}"
+          release/TotkSync.exe release/update.json release/Cinzel-OFL.txt
+          --target ${{ github.sha }}
+          --title "TotK Save Sync ${{ steps.files.outputs.version }}"
+          --generate-notes --latest

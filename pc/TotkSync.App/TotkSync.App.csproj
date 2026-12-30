@@ -6,9 +6,11 @@
     <AssemblyName>TotkSync</AssemblyName>
     <RootNamespace>TotkSync.App</RootNamespace>
     <StartupObject>TotkSync.App.Program</StartupObject>
+    <ApplicationIcon>Resources/launcher.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
   <ItemGroup>
+    <Resource Include="Resources\launcher.ico" />
     <Resource Include="Resources\Sky\*.png" />
     <Resource Include="Resources\Fonts\Cinzel.ttf" />
     <None Include="Resources\Fonts\OFL.txt" CopyToOutputDirectory="PreserveNewest" Link="Licenses\Cinzel-OFL.txt" />
